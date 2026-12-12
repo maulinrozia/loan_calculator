@@ -1208,14 +1208,34 @@
     let currentPage = 'dashboard';
     let latestRecommendations = {};
 
-    // Core Storage, Cloudflare D1 Sync, Sort, and Toast Helpers
+    // Core Storage, Backend Sync (Cloudflare D1 or WordPress SQL), Sort, and Toast Helpers
+    function getApiConfig() {
+      const cfg = window.MBDT_API_CONFIG || {};
+      return {
+        baseUrl: (cfg.baseUrl || '/api').replace(/\/+$/, ''),
+        nonce: cfg.nonce || '',
+        syncLabel: cfg.syncLabel || 'Cloudflare D1 Synced'
+      };
+    }
+
+    function apiFetch(endpoint, options = {}) {
+      const cfg = getApiConfig();
+      const headers = { ...(options.headers || {}) };
+      if (cfg.nonce) headers['X-WP-Nonce'] = cfg.nonce;
+      return fetch(`${cfg.baseUrl}/${endpoint.replace(/^\/+/, '')}`, {
+        ...options,
+        credentials: options.credentials || 'same-origin',
+        headers
+      });
+    }
+
     function updateCloudSyncBadge(isCloud) {
       cloudSyncEnabled = !!isCloud;
       const badge = document.getElementById('cloud-sync-badge');
       if (!badge) return;
       if (cloudSyncEnabled) {
         badge.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-semibold';
-        badge.textContent = 'Cloudflare D1 Synced';
+        badge.textContent = getApiConfig().syncLabel;
       } else {
         badge.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[11px] font-semibold';
         badge.textContent = 'Local Browser Storage';
@@ -1237,7 +1257,7 @@
     async function hydrateFromCloudflareD1() {
       if (window.location.protocol === 'file:') return;
       try {
-        const res = await fetch('/api/state', { headers: { 'Accept': 'application/json' } });
+        const res = await apiFetch('state', { headers: { 'Accept': 'application/json' } });
         if (!res.ok) return;
         const data = await res.json();
         updateCloudSyncBadge(true);
@@ -1278,7 +1298,7 @@
         return { ok: false, error: 'Running from local file://' };
       }
       try {
-        const res = await fetch('/api/state', {
+        const res = await apiFetch('state', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -3002,7 +3022,7 @@
       }
 
       try {
-        const res = await fetch('/api/versions', { headers: { 'Accept': 'application/json' } });
+        const res = await apiFetch('versions', { headers: { 'Accept': 'application/json' } });
         const contentType = res.headers.get('content-type') || '';
         if (!res.ok || !contentType.includes('application/json')) {
           statusEl.textContent = `Failed to load versions (HTTP ${res.status})`;
@@ -3068,7 +3088,7 @@
     async function restoreVersion(versionId) {
       if (!confirm(`Restore database to version v${versionId}? Current state will be preserved as an earlier version.`)) return;
       try {
-        const res = await fetch('/api/versions', {
+        const res = await apiFetch('versions', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ versionId })

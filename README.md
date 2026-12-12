@@ -8,8 +8,9 @@
 
 [![Cloudflare Pages](https://img.shields.io/badge/Cloudflare-Pages-F38020?style=for-the-badge&logo=cloudflare&logoColor=white)](https://pages.cloudflare.com/)
 [![Cloudflare D1](https://img.shields.io/badge/Cloudflare-D1%20SQLite-F38020?style=for-the-badge&logo=cloudflare&logoColor=white)](https://developers.cloudflare.com/d1/)
+[![WordPress Plugin](https://img.shields.io/badge/WordPress-SQL%20Plugin-21759B?style=for-the-badge&logo=wordpress&logoColor=white)](#option-2-wordpress-plugin-100-self-hosted-no-cloudflare)
+[![License: GPL v2+](https://img.shields.io/badge/License-GPL%20v2%2B-blue?style=for-the-badge)](LICENSE)
 [![Zero Personal Data](https://img.shields.io/badge/Repo%20Data-Zero%20Defaults-10B981?style=for-the-badge)](#privacy--zero-data-design)
-[![Deploy](https://img.shields.io/badge/Deploy-1--Command%20Ready-6366F1?style=for-the-badge)](#quick-start-one-command-deploy)
 
 </div>
 
@@ -89,6 +90,18 @@ Deploy this app to my Cloudflare account using the included deploy script:
 3. Verify the live site loads, `GET /api/state` returns HTTP 200 JSON, and `GET /api/versions` returns HTTP 200 JSON.
 4. Report the live `.pages.dev` URL and remind me to change the default login (`admin` / `changeme`) inside Security settings.
 ```
+
+---
+
+## Option 2: WordPress Plugin (100% Self-Hosted, No Cloudflare)
+
+Prefer to keep everything inside your own WordPress site and SQL database with **zero external services**?
+
+1. Download **`multi-bank-debt-tracker-wp.zip`** from the [GitHub Releases](https://github.com/maulinrozia/loan_calculator/releases) page (or zip `wordpress-plugin/multi-bank-debt-tracker`).
+2. In WordPress Admin, go to **Plugins → Add New → Upload Plugin**, upload the ZIP, and click **Activate**.
+3. Open **Debt Tracker** in the left WordPress Admin menu, or embed `[debt_tracker]` on any private logged-in page.
+
+All data is saved per WordPress user inside `wp_mbdt_state` and `wp_mbdt_versions` via `$wpdb` and WordPress REST API (`/wp-json/mbdt/v1/*`) — **nothing leaves your WordPress server**.
 
 ---
 

@@ -1,0 +1,31 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Sync app.html and package WordPress plugin ZIP
+        run: |
+          mkdir -p dist
+          cp index.html wordpress-plugin/multi-bank-debt-tracker/assets/app.html
+          (cd wordpress-plugin && zip -r ../dist/multi-bank-debt-tracker-wp.zip multi-bank-debt-tracker)
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: |
+            dist/multi-bank-debt-tracker-wp.zip
+            index.html
+            schema.sql
