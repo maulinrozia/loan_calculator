@@ -15,10 +15,16 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Sync app.html and package WordPress plugin ZIP
+      - name: Sync app.html (strip external CDNs) and package WordPress plugin ZIP
         run: |
           mkdir -p dist
-          cp index.html wordpress-plugin/multi-bank-debt-tracker/assets/app.html
+          node -e '
+            const fs = require("fs");
+            let html = fs.readFileSync("index.html", "utf8");
+            html = html.replace(/^\s*<script src="https:\/\/cdn\.tailwindcss\.com"><\/script>\r?\n/gm, "");
+            html = html.replace(/^\s*<link[^>]*fonts\.g(?:oogleapis|static)\.com[^>]*>\r?\n/gm, "");
+            fs.writeFileSync("wordpress-plugin/multi-bank-debt-tracker/assets/app.html", html);
+          '
           (cd wordpress-plugin && zip -r ../dist/multi-bank-debt-tracker-wp.zip multi-bank-debt-tracker)
 
       - name: Publish GitHub Release

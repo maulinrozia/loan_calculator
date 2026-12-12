@@ -1,6 +1,6 @@
 <?php
 /**
- * Plugin Name:       Multi-Bank Debt & Payment Tracker
+ * Plugin Name:       Rozia Multi-Bank Debt & Payment Tracker
  * Plugin URI:        https://github.com/maulinrozia/loan_calculator
  * Description:       Self-hosted multi-bank debt payoff calculator, Avalanche allocator, trap detector, and versioned audit log backed by your own WordPress SQL database. Nothing leaves your server.
  * Version:           1.0.0
@@ -53,6 +53,7 @@ function mbdt_activate_plugin() {
 
 	dbDelta( $sql_state );
 	dbDelta( $sql_versions );
+	update_option( 'mbdt_db_version', MBDT_VERSION );
 }
 register_activation_hook( __FILE__, 'mbdt_activate_plugin' );
 
@@ -60,11 +61,30 @@ register_activation_hook( __FILE__, 'mbdt_activate_plugin' );
  * Ensure tables exist if plugin was updated without reactivation.
  */
 function mbdt_maybe_create_tables() {
-	global $wpdb;
-	$state_table = $wpdb->prefix . 'mbdt_state';
-	if ( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $state_table ) ) !== $state_table ) {
+	if ( get_option( 'mbdt_db_version' ) !== MBDT_VERSION ) {
 		mbdt_activate_plugin();
 	}
+}
+
+/**
+ * Recursively sanitize nested JSON arrays/objects from REST requests.
+ *
+ * @param mixed $data Raw decoded JSON value.
+ * @return mixed Sanitized value.
+ */
+function mbdt_sanitize_recursive( $data ) {
+	if ( is_array( $data ) ) {
+		$clean = array();
+		foreach ( $data as $key => $value ) {
+			$clean_key           = is_int( $key ) ? $key : sanitize_text_field( (string) $key );
+			$clean[ $clean_key ] = mbdt_sanitize_recursive( $value );
+		}
+		return $clean;
+	}
+	if ( is_bool( $data ) || is_int( $data ) || is_float( $data ) || is_null( $data ) ) {
+		return $data;
+	}
+	return sanitize_textarea_field( (string) $data );
 }
 
 /**
@@ -124,6 +144,7 @@ function mbdt_rest_get_state() {
 	$user_id     = get_current_user_id();
 	$state_table = $wpdb->prefix . 'mbdt_state';
 
+	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 	$payload = $wpdb->get_var(
 		$wpdb->prepare(
 			"SELECT payload FROM {$state_table} WHERE user_id = %d",
@@ -155,28 +176,28 @@ function mbdt_rest_post_state( WP_REST_Request $request ) {
 		return new WP_REST_Response( array( 'error' => 'Invalid JSON payload' ), 400 );
 	}
 
-	$user_id        = get_current_user_id();
-	$now_iso        = gmdate( 'c' );
-	$now_mysql      = current_time( 'mysql', true );
-	$source         = isset( $parsed['source'] ) && is_string( $parsed['source'] ) ? sanitize_key( $parsed['source'] ) : 'auto-sync';
-	$note           = isset( $parsed['versionNote'] ) && is_string( $parsed['versionNote'] ) ? sanitize_text_field( substr( $parsed['versionNote'], 0, 255 ) ) : '';
-	$accounts       = isset( $parsed['accounts'] ) && is_array( $parsed['accounts'] ) ? $parsed['accounts'] : array();
-	$payment_hist   = isset( $parsed['paymentHistory'] ) && is_array( $parsed['paymentHistory'] ) ? $parsed['paymentHistory'] : array();
-	$account_count  = count( $accounts );
-	$history_count  = count( $payment_hist );
+	$user_id       = get_current_user_id();
+	$now_iso       = gmdate( 'c' );
+	$now_mysql     = current_time( 'mysql', true );
+	$source        = isset( $parsed['source'] ) && is_string( $parsed['source'] ) ? sanitize_key( $parsed['source'] ) : 'auto-sync';
+	$note          = isset( $parsed['versionNote'] ) && is_string( $parsed['versionNote'] ) ? sanitize_text_field( substr( $parsed['versionNote'], 0, 255 ) ) : '';
+	$accounts      = isset( $parsed['accounts'] ) && is_array( $parsed['accounts'] ) ? mbdt_sanitize_recursive( $parsed['accounts'] ) : array();
+	$payment_hist  = isset( $parsed['paymentHistory'] ) && is_array( $parsed['paymentHistory'] ) ? mbdt_sanitize_recursive( $parsed['paymentHistory'] ) : array();
+	$account_count = count( $accounts );
+	$history_count = count( $payment_hist );
 
 	$state_obj = array(
 		'accounts'        => $accounts,
 		'paymentHistory'  => $payment_hist,
 		'primeRate'       => isset( $parsed['primeRate'] ) ? floatval( $parsed['primeRate'] ) : 4.70,
 		'displayCurrency' => isset( $parsed['displayCurrency'] ) ? sanitize_text_field( $parsed['displayCurrency'] ) : 'CAD',
-		'updatedAt'       => isset( $parsed['updatedAt'] ) && is_string( $parsed['updatedAt'] ) ? $parsed['updatedAt'] : $now_iso,
+		'updatedAt'       => isset( $parsed['updatedAt'] ) && is_string( $parsed['updatedAt'] ) ? sanitize_text_field( $parsed['updatedAt'] ) : $now_iso,
 	);
 
 	if ( ! empty( $parsed['credentials'] ) && is_array( $parsed['credentials'] ) && ! empty( $parsed['credentials']['username'] ) && ! empty( $parsed['credentials']['password'] ) ) {
 		$state_obj['credentials'] = array(
 			'username'     => sanitize_text_field( $parsed['credentials']['username'] ),
-			'password'     => (string) $parsed['credentials']['password'],
+			'password'     => sanitize_text_field( (string) $parsed['credentials']['password'] ),
 			'isCustomized' => ! empty( $parsed['credentials']['isCustomized'] ),
 		);
 	}
@@ -185,6 +206,7 @@ function mbdt_rest_post_state( WP_REST_Request $request ) {
 	$state_table    = $wpdb->prefix . 'mbdt_state';
 	$versions_table = $wpdb->prefix . 'mbdt_versions';
 
+	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 	$wpdb->replace(
 		$state_table,
 		array(
@@ -199,6 +221,7 @@ function mbdt_rest_post_state( WP_REST_Request $request ) {
 	$create_version = in_array( $source, $force_sources, true );
 
 	if ( ! $create_version ) {
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 		$latest_created = $wpdb->get_var(
 			$wpdb->prepare(
 				"SELECT created_at FROM {$versions_table} WHERE user_id = %d ORDER BY id DESC LIMIT 1",
@@ -211,6 +234,7 @@ function mbdt_rest_post_state( WP_REST_Request $request ) {
 	}
 
 	if ( $create_version ) {
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery
 		$wpdb->insert(
 			$versions_table,
 			array(
@@ -225,6 +249,7 @@ function mbdt_rest_post_state( WP_REST_Request $request ) {
 			array( '%d', '%s', '%s', '%s', '%d', '%d', '%s' )
 		);
 
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 		$old_ids = $wpdb->get_col(
 			$wpdb->prepare(
 				"SELECT id FROM {$versions_table} WHERE user_id = %d ORDER BY id DESC LIMIT 18446744073709551615 OFFSET 50",
@@ -232,8 +257,10 @@ function mbdt_rest_post_state( WP_REST_Request $request ) {
 			)
 		);
 		if ( ! empty( $old_ids ) ) {
-			$placeholders = implode( ',', array_fill( 0, count( $old_ids ), '%d' ) );
-			$wpdb->query( $wpdb->prepare( "DELETE FROM {$versions_table} WHERE id IN ({$placeholders})", $old_ids ) );
+			foreach ( $old_ids as $old_id ) {
+				// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+				$wpdb->delete( $versions_table, array( 'id' => (int) $old_id ), array( '%d' ) );
+			}
 		}
 	}
 
@@ -257,6 +284,7 @@ function mbdt_rest_get_versions() {
 	$user_id        = get_current_user_id();
 	$versions_table = $wpdb->prefix . 'mbdt_versions';
 
+	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 	$rows = $wpdb->get_results(
 		$wpdb->prepare(
 			"SELECT id, source, note, account_count, history_count, created_at FROM {$versions_table} WHERE user_id = %d ORDER BY id DESC LIMIT 50",
@@ -299,6 +327,7 @@ function mbdt_rest_restore_version( WP_REST_Request $request ) {
 	$state_table    = $wpdb->prefix . 'mbdt_state';
 	$versions_table = $wpdb->prefix . 'mbdt_versions';
 
+	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 	$row = $wpdb->get_row(
 		$wpdb->prepare(
 			"SELECT id, payload, account_count, history_count FROM {$versions_table} WHERE id = %d AND user_id = %d",
@@ -315,6 +344,7 @@ function mbdt_rest_restore_version( WP_REST_Request $request ) {
 	$now_iso   = gmdate( 'c' );
 	$now_mysql = current_time( 'mysql', true );
 
+	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 	$wpdb->replace(
 		$state_table,
 		array(
@@ -325,6 +355,7 @@ function mbdt_rest_restore_version( WP_REST_Request $request ) {
 		array( '%d', '%s', '%s' )
 	);
 
+	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery
 	$wpdb->insert(
 		$versions_table,
 		array(
@@ -366,18 +397,31 @@ function mbdt_register_admin_menu() {
 add_action( 'admin_menu', 'mbdt_register_admin_menu' );
 
 /**
- * Build isolated app iframe HTML.
+ * Build isolated app iframe HTML (escaped safely).
+ *
+ * @param string $height CSS height value.
+ * @return string Escaped iframe HTML.
  */
 function mbdt_get_iframe_html( $height = 'calc(100vh - 95px)' ) {
 	$app_url = wp_nonce_url(
 		admin_url( 'admin-ajax.php?action=mbdt_render_app' ),
 		'mbdt_render_app'
 	);
-	return sprintf(
+	$html    = sprintf(
 		'<iframe src="%s" style="width:100%%;height:%s;min-height:760px;border:0;border-radius:12px;background:#f8fafc;" title="%s"></iframe>',
 		esc_url( $app_url ),
 		esc_attr( $height ),
-		esc_attr__( 'Multi-Bank Debt & Payment Tracker', 'multi-bank-debt-tracker' )
+		esc_attr__( 'Rozia Multi-Bank Debt & Payment Tracker', 'multi-bank-debt-tracker' )
+	);
+	return wp_kses(
+		$html,
+		array(
+			'iframe' => array(
+				'src'   => true,
+				'style' => true,
+				'title' => true,
+			),
+		)
 	);
 }
 
@@ -389,7 +433,7 @@ function mbdt_render_admin_page() {
 		return;
 	}
 	echo '<div class="wrap" style="margin:12px 16px 0 0;">';
-	echo mbdt_get_iframe_html(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+	echo mbdt_get_iframe_html(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Sanitized via wp_kses() inside mbdt_get_iframe_html().
 	echo '</div>';
 }
 
@@ -405,7 +449,7 @@ function mbdt_shortcode_handler() {
 add_shortcode( 'debt_tracker', 'mbdt_shortcode_handler' );
 
 /**
- * Serve standalone app HTML with injected WordPress REST API config & nonce.
+ * Serve standalone app HTML with local CSS bundle and injected WordPress REST API config & nonce.
  */
 function mbdt_ajax_render_app() {
 	if ( ! is_user_logged_in() || ! check_ajax_referer( 'mbdt_render_app', '_wpnonce', false ) ) {
@@ -417,18 +461,20 @@ function mbdt_ajax_render_app() {
 		wp_die( esc_html__( 'App template not found.', 'multi-bank-debt-tracker' ), 500 );
 	}
 
-	$html   = file_get_contents( $app_file );
-	$config = array(
+	$html    = file_get_contents( $app_file ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
+	$css_url = plugins_url( 'assets/app.css', __FILE__ ) . '?ver=' . rawurlencode( MBDT_VERSION );
+	$config  = array(
 		'baseUrl'   => untrailingslashit( rest_url( 'mbdt/v1' ) ),
 		'nonce'     => wp_create_nonce( 'wp_rest' ),
 		'syncLabel' => 'WordPress SQL Synced',
 	);
 
-	$inject = '<script>window.MBDT_API_CONFIG = ' . wp_json_encode( $config ) . ';</script>' . "\n</head>";
-	$html   = str_replace( '</head>', $inject, $html );
+	$inject  = '<link rel="stylesheet" href="' . esc_url( $css_url ) . '" />' . "\n";
+	$inject .= '<script>window.MBDT_API_CONFIG = ' . wp_json_encode( $config ) . ';</script>' . "\n</head>";
+	$html    = str_replace( '</head>', $inject, $html );
 
 	header( 'Content-Type: text/html; charset=utf-8' );
-	echo $html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+	echo $html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Static local HTML template with wp_json_encode() and esc_url() injected headers.
 	exit;
 }
 add_action( 'wp_ajax_mbdt_render_app', 'mbdt_ajax_render_app' );
