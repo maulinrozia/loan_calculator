@@ -1,6 +1,6 @@
 <?php
 /**
- * Plugin Name:       Rozia Multi-Bank Debt & Payment Tracker
+ * Plugin Name:       Multi-Bank Debt & Payment Tracker
  * Plugin URI:        https://github.com/maulinrozia/loan_calculator
  * Description:       Self-hosted multi-bank debt payoff calculator, Avalanche allocator, trap detector, and versioned audit log backed by your own WordPress SQL database. Nothing leaves your server.
  * Version:           1.0.0
@@ -419,7 +419,7 @@ function mbdt_get_iframe_html( $height = 'calc(100vh - 95px)' ) {
 		'<iframe src="%s" style="width:100%%;height:%s;min-height:760px;border:0;border-radius:12px;background:#f8fafc;" title="%s"></iframe>',
 		esc_url( $app_url ),
 		esc_attr( $height ),
-		esc_attr__( 'Rozia Multi-Bank Debt & Payment Tracker', 'multi-bank-debt-tracker' )
+		esc_attr__( 'Multi-Bank Debt & Payment Tracker', 'multi-bank-debt-tracker' )
 	);
 	return wp_kses(
 		$html,

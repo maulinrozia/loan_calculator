@@ -111,7 +111,7 @@ Prefer to keep everything inside your own WordPress site and SQL database with *
 All data is saved per WordPress user inside `wp_mbdt_state` and `wp_mbdt_versions` via `$wpdb` and WordPress REST API (`/wp-json/mbdt/v1/*`) — **nothing leaves your WordPress server**.
 
 ### WordPress.org SVN Auto-Sync (Optional)
-Once approved on WordPress.org, [wordpress-org-deploy.yml](.github/workflows/wordpress-org-deploy.yml) automatically pushes tagged releases (`v*`) to WordPress.org SVN when `SVN_USERNAME` and `SVN_PASSWORD` GitHub Secrets are set (with optional `WP_ORG_SLUG` repository variable, defaulting to `rozia-multi-bank-debt-payment-tracker`). It skips safely when those secrets are not configured.
+Once approved on WordPress.org, [wordpress-org-deploy.yml](.github/workflows/wordpress-org-deploy.yml) automatically pushes tagged releases (`v*`) to WordPress.org SVN when `SVN_USERNAME` and `SVN_PASSWORD` GitHub Secrets are set (with optional `WP_ORG_SLUG` repository variable, defaulting to `multi-bank-debt-payment-tracker`). It skips safely when those secrets are not configured.
 
 ---
 

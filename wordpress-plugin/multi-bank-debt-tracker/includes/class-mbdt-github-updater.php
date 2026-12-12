@@ -1,6 +1,6 @@
 <?php
 /**
- * Automatic GitHub Release updater for Rozia Multi-Bank Debt & Payment Tracker.
+ * Automatic GitHub Release updater for Multi-Bank Debt & Payment Tracker.
  *
  * Checks https://api.github.com/repos/maulinrozia/loan_calculator/releases/latest
  * and integrates with WordPress's native Plugins update UI.
@@ -169,7 +169,7 @@ class MBDT_GitHub_Updater {
 		}
 
 		return (object) array(
-			'name'          => 'Rozia Multi-Bank Debt & Payment Tracker',
+			'name'          => 'Multi-Bank Debt & Payment Tracker',
 			'slug'          => $this->plugin_slug,
 			'version'       => $release['version'],
 			'author'        => '<a href="https://github.com/maulinrozia">Maulin Rozia</a>',

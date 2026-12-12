@@ -1,4 +1,4 @@
-=== Rozia Multi-Bank Debt & Payment Tracker ===
+=== Multi-Bank Debt & Payment Tracker ===
 Contributors: maulinrozia
 Tags: debt tracker, loan calculator, avalanche, personal finance, sql
 Requires at least: 6.0
@@ -12,7 +12,7 @@ Self-hosted multi-bank debt payoff tracker with Avalanche allocator, hidden bank
 
 == Description ==
 
-Rozia Multi-Bank Debt & Payment Tracker lets you track credit cards and lines of credit directly inside WordPress using your own site's SQL database. **No Cloudflare account, external API, external CDN script, or third-party cloud storage is required — nothing leaves your WordPress server.**
+Multi-Bank Debt & Payment Tracker lets you track credit cards and lines of credit directly inside WordPress using your own site's SQL database. **No Cloudflare account, external API, external CDN script, or third-party cloud storage is required — nothing leaves your WordPress server.**
 
 * **100% Local WordPress SQL Storage:** Uses `$wpdb` (`wp_mbdt_state` and `wp_mbdt_versions`) scoped per logged-in WordPress user.
 * **Zero External Requests:** All CSS and JavaScript are bundled locally inside the plugin.
@@ -25,7 +25,7 @@ Rozia Multi-Bank Debt & Payment Tracker lets you track credit cards and lines of
 == Installation ==
 
 1. Download `multi-bank-debt-tracker-wp.zip` from the GitHub Releases page (or zip the `multi-bank-debt-tracker` folder).
-2. In WordPress Admin, go to **Plugins > Add New > Upload Plugin** and activate **Rozia Multi-Bank Debt & Payment Tracker**.
+2. In WordPress Admin, go to **Plugins > Add New > Upload Plugin** and activate **Multi-Bank Debt & Payment Tracker**.
 3. Open **Debt Tracker** in the left WordPress Admin menu (or add `[debt_tracker]` to a private page).
 4. Sign in with default credentials (`admin` / `changeme`) and update them immediately in **Security**.
 

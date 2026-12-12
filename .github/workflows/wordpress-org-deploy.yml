@@ -35,7 +35,7 @@ jobs:
         if: ${{ secrets.SVN_USERNAME != '' && secrets.SVN_PASSWORD != '' }}
         uses: 10up/action-wordpress-plugin-deploy@stable
         env:
-          SLUG: ${{ vars.WP_ORG_SLUG || 'rozia-multi-bank-debt-payment-tracker' }}
+          SLUG: ${{ vars.WP_ORG_SLUG || 'multi-bank-debt-payment-tracker' }}
           SVN_USERNAME: ${{ secrets.SVN_USERNAME }}
           SVN_PASSWORD: ${{ secrets.SVN_PASSWORD }}
           BUILD_DIR: build
