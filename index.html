@@ -102,6 +102,13 @@
 
         <!-- Primary Navigation Tabs + Action Buttons -->
         <div class="flex flex-wrap items-center gap-2">
+          <div id="wp-workspace-bar" class="hidden inline-flex items-center gap-1.5 mr-1">
+            <select id="wp-workspace-select" onchange="switchWpWorkspace(this.value)" class="px-2.5 py-2 rounded-xl bg-white border border-slate-200 text-xs sm:text-sm font-semibold text-slate-700 focus:outline-none focus:border-indigo-500 cursor-pointer"></select>
+            <span id="wp-readonly-badge" class="hidden px-2 py-1 rounded-lg bg-amber-50 border border-amber-200 text-[11px] font-semibold text-amber-700">View Only</span>
+            <button type="button" id="wp-share-btn" onclick="openWpShareModal()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white hover:bg-indigo-50 text-indigo-700 border border-indigo-200 text-xs sm:text-sm font-semibold transition cursor-pointer" title="Share your workspace with another WordPress user">
+              Share
+            </button>
+          </div>
           <div class="inline-flex items-center rounded-xl bg-slate-100 p-1 border border-slate-200/80 mr-1">
             <button type="button" id="nav-tab-dashboard" onclick="switchPage('dashboard')" class="px-3 py-1.5 rounded-lg bg-white text-slate-900 shadow-2xs text-xs sm:text-sm font-semibold transition cursor-pointer">
               Dashboard
@@ -138,7 +145,7 @@
             </svg>
             Versions
           </button>
-          <button onclick="openSettingsModal()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 text-xs sm:text-sm font-medium transition cursor-pointer" title="Change Username or Password">
+          <button id="btn-security" onclick="openSettingsModal()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 text-xs sm:text-sm font-medium transition cursor-pointer" title="Change Username or Password">
             <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
               <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
@@ -148,7 +155,7 @@
           <button onclick="openResetModal()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white hover:bg-rose-50 text-slate-600 hover:text-rose-600 border border-slate-200 text-xs sm:text-sm font-medium transition cursor-pointer" title="Reset all accounts and payment logs to zero">
             Reset
           </button>
-          <button onclick="lockDashboard()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-semibold transition cursor-pointer" title="Lock Dashboard">
+          <button id="btn-lock" onclick="lockDashboard()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-semibold transition cursor-pointer" title="Lock Dashboard">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
             </svg>
@@ -943,6 +950,48 @@
     </div>
   </div>
 
+  <!-- Modal: WordPress Workspace Sharing -->
+  <div id="wp-share-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 max-w-lg w-full p-6 shadow-xl space-y-4">
+      <div class="flex items-start justify-between">
+        <div>
+          <span class="text-xs font-semibold uppercase tracking-wider text-indigo-600">WordPress Workspace Sharing</span>
+          <h3 class="text-lg font-bold text-slate-900 mt-0.5">Share Your Private Workspace</h3>
+          <p class="text-xs text-slate-500 mt-0.5">Other WordPress admins and users cannot see your data unless you explicitly share it with them here.</p>
+        </div>
+        <button onclick="closeWpShareModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 cursor-pointer">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <div id="wp-share-error" class="hidden rounded-xl bg-rose-50 border border-rose-200 p-3 text-xs font-medium text-rose-700"></div>
+      <form onsubmit="addWpShare(event)" class="space-y-3">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-semibold text-slate-700 mb-1">WordPress User (pick or enter username/email)</label>
+            <select id="wp-share-user-select" onchange="if(this.value) document.getElementById('wp-share-user-input').value = this.value;" class="hidden w-full mb-1.5 px-3 py-2 rounded-xl border border-slate-300 text-xs bg-white"></select>
+            <input id="wp-share-user-input" type="text" placeholder="Username or email" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:border-indigo-500 outline-none" required />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Access</label>
+            <select id="wp-share-permission" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white focus:border-indigo-500 outline-none">
+              <option value="edit">Can Edit</option>
+              <option value="view">View Only</option>
+            </select>
+          </div>
+        </div>
+        <div class="flex justify-end">
+          <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold cursor-pointer">Share Workspace</button>
+        </div>
+      </form>
+      <div class="border-t border-slate-200 pt-3">
+        <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Shared With</h4>
+        <div id="wp-shares-list" class="space-y-2 max-h-48 overflow-y-auto"></div>
+      </div>
+    </div>
+  </div>
+
   <!-- Modal: Security Settings (Change Username & Password/PIN) -->
   <div id="settings-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
     <div class="bg-white rounded-2xl border border-slate-200 max-w-md w-full p-6 shadow-xl space-y-4">
@@ -1209,12 +1258,20 @@
     let latestRecommendations = {};
 
     // Core Storage, Backend Sync (Cloudflare D1 or WordPress SQL), Sort, and Toast Helpers
+    let wpWorkspaces = [];
+    let wpShares = [];
+    let wpAvailableUsers = [];
+    let activeWorkspaceId = 0;
+    let activeWorkspacePermission = 'owner';
+
     function getApiConfig() {
       const cfg = window.MBDT_API_CONFIG || {};
       return {
+        wpMode: !!cfg.wpMode,
         baseUrl: (cfg.baseUrl || '/api').replace(/\/+$/, ''),
         nonce: cfg.nonce || '',
-        syncLabel: cfg.syncLabel || 'Cloudflare D1 Synced'
+        syncLabel: cfg.syncLabel || 'Cloudflare D1 Synced',
+        currentUser: cfg.currentUser || null
       };
     }
 
@@ -1222,8 +1279,21 @@
       const cfg = getApiConfig();
       const headers = { ...(options.headers || {}) };
       if (cfg.nonce) headers['X-WP-Nonce'] = cfg.nonce;
-      return fetch(`${cfg.baseUrl}/${endpoint.replace(/^\/+/, '')}`, {
+      let path = endpoint.replace(/^\/+/, '');
+      let body = options.body;
+      if (cfg.wpMode && activeWorkspaceId && (path === 'state' || path === 'versions')) {
+        path = `${path}?workspace_id=${encodeURIComponent(activeWorkspaceId)}`;
+        if (options.method === 'POST' && typeof body === 'string') {
+          try {
+            const parsed = JSON.parse(body);
+            parsed.workspaceId = activeWorkspaceId;
+            body = JSON.stringify(parsed);
+          } catch (e) {}
+        }
+      }
+      return fetch(`${cfg.baseUrl}/${path}`, {
         ...options,
+        body,
         credentials: options.credentials || 'same-origin',
         headers
       });
@@ -1296,6 +1366,9 @@
     async function syncToCloudflareD1(options = {}) {
       if (window.location.protocol === 'file:') {
         return { ok: false, error: 'Running from local file://' };
+      }
+      if (getApiConfig().wpMode && activeWorkspacePermission === 'view') {
+        return { ok: false, error: 'This shared workspace is view-only' };
       }
       try {
         const res = await apiFetch('state', {
@@ -1692,10 +1765,25 @@
     }
 
     function checkSessionAuth() {
-      loadCredentials();
-      const isUnlocked = sessionStorage.getItem(AUTH_SESSION_KEY) === 'true';
+      const cfg = getApiConfig();
       const overlay = document.getElementById('auth-overlay');
       const shell = document.getElementById('app-shell');
+
+      if (cfg.wpMode) {
+        overlay.classList.add('hidden');
+        shell.classList.remove('hidden');
+        const userBadge = document.getElementById('active-user-badge');
+        if (userBadge && cfg.currentUser) {
+          userBadge.textContent = cfg.currentUser.displayName || cfg.currentUser.login || 'WordPress User';
+        }
+        document.getElementById('btn-security')?.classList.add('hidden');
+        document.getElementById('btn-lock')?.classList.add('hidden');
+        document.getElementById('wp-workspace-bar')?.classList.remove('hidden');
+        return;
+      }
+
+      loadCredentials();
+      const isUnlocked = sessionStorage.getItem(AUTH_SESSION_KEY) === 'true';
 
       if (isUnlocked) {
         overlay.classList.add('hidden');
@@ -1704,6 +1792,127 @@
         overlay.classList.remove('hidden');
         shell.classList.add('hidden');
         document.getElementById('login-username').value = credentials.username;
+      }
+    }
+
+    async function loadWpWorkspaces() {
+      const cfg = getApiConfig();
+      if (!cfg.wpMode) return;
+      try {
+        const res = await apiFetch('workspaces', { headers: { 'Accept': 'application/json' } });
+        if (!res.ok) return;
+        const data = await res.json();
+        wpWorkspaces = Array.isArray(data.workspaces) ? data.workspaces : [];
+        wpShares = Array.isArray(data.shares) ? data.shares : [];
+        wpAvailableUsers = Array.isArray(data.availableUsers) ? data.availableUsers : [];
+
+        if (!activeWorkspaceId && wpWorkspaces.length > 0) {
+          activeWorkspaceId = wpWorkspaces[0].id;
+        }
+        const currentWs = wpWorkspaces.find(w => String(w.id) === String(activeWorkspaceId)) || wpWorkspaces[0];
+        if (currentWs) {
+          activeWorkspaceId = currentWs.id;
+          activeWorkspacePermission = currentWs.permission || 'owner';
+        }
+        renderWpWorkspaceBar();
+      } catch (e) {}
+    }
+
+    function renderWpWorkspaceBar() {
+      const sel = document.getElementById('wp-workspace-select');
+      const roBadge = document.getElementById('wp-readonly-badge');
+      if (sel) {
+        sel.innerHTML = wpWorkspaces.map(w => `<option value="${w.id}" ${String(w.id) === String(activeWorkspaceId) ? 'selected' : ''}>${escapeHTML(w.label)}</option>`).join('');
+      }
+      if (roBadge) {
+        roBadge.classList.toggle('hidden', activeWorkspacePermission !== 'view');
+      }
+    }
+
+    async function switchWpWorkspace(newId) {
+      const target = wpWorkspaces.find(w => String(w.id) === String(newId));
+      if (!target) return;
+      activeWorkspaceId = target.id;
+      activeWorkspacePermission = target.permission || 'owner';
+      renderWpWorkspaceBar();
+      accounts = [];
+      paymentHistory = [];
+      refreshAll();
+      await hydrateFromCloudflareD1();
+      showToast(`Switched to ${target.label}`);
+    }
+
+    function openWpShareModal() {
+      document.getElementById('wp-share-error').classList.add('hidden');
+      document.getElementById('wp-share-user-input').value = '';
+      const userSel = document.getElementById('wp-share-user-select');
+      if (wpAvailableUsers.length > 0) {
+        userSel.innerHTML = '<option value="">-- Select WordPress user --</option>' +
+          wpAvailableUsers.map(u => `<option value="${escapeHTML(u.userLogin)}">${escapeHTML(u.displayName)} (${escapeHTML(u.userLogin)})</option>`).join('');
+        userSel.classList.remove('hidden');
+      } else {
+        userSel.classList.add('hidden');
+      }
+      renderWpSharesList();
+      const modal = document.getElementById('wp-share-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeWpShareModal() {
+      const modal = document.getElementById('wp-share-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function renderWpSharesList() {
+      const listEl = document.getElementById('wp-shares-list');
+      if (!listEl) return;
+      if (wpShares.length === 0) {
+        listEl.innerHTML = '<p class="text-xs text-slate-500">Not shared with anyone yet. Only you can see your workspace.</p>';
+        return;
+      }
+      listEl.innerHTML = wpShares.map(s => `
+        <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl border border-slate-200 bg-slate-50">
+          <div class="min-w-0">
+            <p class="text-xs font-semibold text-slate-900 truncate">${escapeHTML(s.displayName)} <span class="text-slate-500 font-normal">(${escapeHTML(s.userLogin)})</span></p>
+            <p class="text-[11px] text-slate-500">${s.permission === 'edit' ? 'Can Edit' : 'View Only'}</p>
+          </div>
+          <button type="button" onclick="revokeWpShare(${s.userId})" class="px-2.5 py-1 rounded-lg bg-white hover:bg-rose-50 text-rose-600 border border-rose-200 text-xs font-semibold cursor-pointer">Revoke</button>
+        </div>
+      `).join('');
+    }
+
+    async function addWpShare(e) {
+      e.preventDefault();
+      const targetUser = document.getElementById('wp-share-user-input').value.trim();
+      const permission = document.getElementById('wp-share-permission').value;
+      const errEl = document.getElementById('wp-share-error');
+      errEl.classList.add('hidden');
+
+      const res = await apiFetch('shares', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ targetUser, permission })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.ok) {
+        errEl.textContent = data.error || `Share failed (HTTP ${res.status})`;
+        errEl.classList.remove('hidden');
+        return;
+      }
+      document.getElementById('wp-share-user-input').value = '';
+      await loadWpWorkspaces();
+      renderWpSharesList();
+      showToast(`Shared workspace with ${targetUser}`);
+    }
+
+    async function revokeWpShare(targetUserId) {
+      const res = await apiFetch(`shares/${encodeURIComponent(targetUserId)}`, { method: 'DELETE' });
+      if (res.ok) {
+        await loadWpWorkspaces();
+        renderWpSharesList();
+        showToast('Workspace access revoked');
       }
     }
 
@@ -3153,7 +3362,7 @@
       renderBankDirectory();
     }
 
-    window.onload = function () {
+    window.onload = async function () {
       const savedCurr = localStorage.getItem(DISPLAY_CURRENCY_KEY);
       if (savedCurr && FX_TO_CAD[savedCurr]) {
         displayCurrency = savedCurr;
@@ -3161,8 +3370,12 @@
         if (currSel) currSel.value = displayCurrency;
       }
       loadPrimeRate();
-      loadState();
       checkSessionAuth();
+      if (getApiConfig().wpMode) {
+        await loadWpWorkspaces();
+      } else {
+        loadState();
+      }
       refreshAll();
       hydrateFromCloudflareD1();
     };
