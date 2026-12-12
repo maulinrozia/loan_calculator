@@ -4,7 +4,7 @@
  * Plugin URI:        https://github.com/maulinrozia/loan_calculator
  * Description:       Self-hosted multi-bank debt payoff calculator, Avalanche allocator, trap detector, and versioned audit log backed by your own WordPress SQL database. Tied to your WordPress login with per-user private workspaces, sharing, and AI Agent token access. Nothing leaves your server.
  * Version:           1.0.0
- * Requires at least: 6.0
+ * Requires at least: 6.2
  * Requires PHP:      7.4
  * Author:            Maulin Rozia
  * Author URI:        https://github.com/maulinrozia
@@ -147,10 +147,11 @@ function mbdt_resolve_workspace( $requested_id = 0, $require_edit = false ) {
 	}
 
 	$shares_table = $wpdb->prefix . 'mbdt_shares';
-	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 	$permission = $wpdb->get_var(
 		$wpdb->prepare(
-			"SELECT permission FROM {$shares_table} WHERE owner_user_id = %d AND shared_with_user_id = %d",
+			'SELECT permission FROM %i WHERE owner_user_id = %d AND shared_with_user_id = %d',
+			$shares_table,
 			$target_id,
 			$current_user_id
 		)
@@ -213,10 +214,11 @@ function mbdt_authenticate_agent_token( WP_REST_Request $request, $require_write
 	$token_hash   = hash( 'sha256', $raw_token );
 	$tokens_table = $wpdb->prefix . 'mbdt_agent_tokens';
 
-	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 	$row = $wpdb->get_row(
 		$wpdb->prepare(
-			"SELECT id, user_id, token_hash, scope, expires_at FROM {$tokens_table} WHERE token_hash = %s LIMIT 1",
+			'SELECT id, user_id, token_hash, scope, expires_at FROM %i WHERE token_hash = %s LIMIT 1',
+			$tokens_table,
 			$token_hash
 		),
 		ARRAY_A
@@ -418,10 +420,11 @@ function mbdt_db_read_state_response( $workspace_id ) {
 	global $wpdb;
 	$state_table = $wpdb->prefix . 'mbdt_state';
 
-	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 	$payload = $wpdb->get_var(
 		$wpdb->prepare(
-			"SELECT payload FROM {$state_table} WHERE user_id = %d",
+			'SELECT payload FROM %i WHERE user_id = %d',
+			$state_table,
 			$workspace_id
 		)
 	);
@@ -486,10 +489,11 @@ function mbdt_db_write_state_response( $workspace_id, $parsed, $default_source =
 	$create_version = in_array( $source, $force_sources, true );
 
 	if ( ! $create_version ) {
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 		$latest_created = $wpdb->get_var(
 			$wpdb->prepare(
-				"SELECT created_at FROM {$versions_table} WHERE user_id = %d ORDER BY id DESC LIMIT 1",
+				'SELECT created_at FROM %i WHERE user_id = %d ORDER BY id DESC LIMIT 1',
+				$versions_table,
 				$workspace_id
 			)
 		);
@@ -514,10 +518,11 @@ function mbdt_db_write_state_response( $workspace_id, $parsed, $default_source =
 			array( '%d', '%s', '%s', '%s', '%d', '%d', '%s' )
 		);
 
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 		$old_ids = $wpdb->get_col(
 			$wpdb->prepare(
-				"SELECT id FROM {$versions_table} WHERE user_id = %d ORDER BY id DESC LIMIT 18446744073709551615 OFFSET 50",
+				'SELECT id FROM %i WHERE user_id = %d ORDER BY id DESC LIMIT 18446744073709551615 OFFSET 50',
+				$versions_table,
 				$workspace_id
 			)
 		);
@@ -549,10 +554,11 @@ function mbdt_db_list_versions_response( $workspace_id ) {
 	global $wpdb;
 	$versions_table = $wpdb->prefix . 'mbdt_versions';
 
-	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 	$rows = $wpdb->get_results(
 		$wpdb->prepare(
-			"SELECT id, source, note, account_count, history_count, created_at FROM {$versions_table} WHERE user_id = %d ORDER BY id DESC LIMIT 50",
+			'SELECT id, source, note, account_count, history_count, created_at FROM %i WHERE user_id = %d ORDER BY id DESC LIMIT 50',
+			$versions_table,
 			$workspace_id
 		),
 		ARRAY_A
@@ -587,10 +593,11 @@ function mbdt_db_restore_version_response( $workspace_id, $version_id ) {
 	$state_table    = $wpdb->prefix . 'mbdt_state';
 	$versions_table = $wpdb->prefix . 'mbdt_versions';
 
-	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 	$row = $wpdb->get_row(
 		$wpdb->prepare(
-			"SELECT id, payload, account_count, history_count FROM {$versions_table} WHERE id = %d AND user_id = %d",
+			'SELECT id, payload, account_count, history_count FROM %i WHERE id = %d AND user_id = %d',
+			$versions_table,
 			$version_id,
 			$workspace_id
 		),
@@ -661,10 +668,11 @@ function mbdt_rest_get_workspaces() {
 		),
 	);
 
-	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 	$incoming = $wpdb->get_results(
 		$wpdb->prepare(
-			"SELECT owner_user_id, permission FROM {$shares_table} WHERE shared_with_user_id = %d ORDER BY id ASC",
+			'SELECT owner_user_id, permission FROM %i WHERE shared_with_user_id = %d ORDER BY id ASC',
+			$shares_table,
 			$user_id
 		),
 		ARRAY_A
@@ -686,10 +694,11 @@ function mbdt_rest_get_workspaces() {
 		}
 	}
 
-	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 	$outgoing = $wpdb->get_results(
 		$wpdb->prepare(
-			"SELECT shared_with_user_id, permission FROM {$shares_table} WHERE owner_user_id = %d ORDER BY id ASC",
+			'SELECT shared_with_user_id, permission FROM %i WHERE owner_user_id = %d ORDER BY id ASC',
+			$shares_table,
 			$user_id
 		),
 		ARRAY_A
@@ -1072,10 +1081,11 @@ function mbdt_render_ai_settings_page() {
 		$notice = __( 'AI Agent token revoked.', 'multi-bank-debt-payment-tracker' );
 	}
 
-	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 	$tokens = $wpdb->get_results(
 		$wpdb->prepare(
-			"SELECT id, label, token_prefix, scope, expires_at, last_used_at, created_at FROM {$tokens_table} WHERE user_id = %d ORDER BY id DESC",
+			'SELECT id, label, token_prefix, scope, expires_at, last_used_at, created_at FROM %i WHERE user_id = %d ORDER BY id DESC',
+			$tokens_table,
 			$user_id
 		),
 		ARRAY_A

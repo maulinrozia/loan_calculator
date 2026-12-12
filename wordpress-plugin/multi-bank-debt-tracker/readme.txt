@@ -1,14 +1,14 @@
 === Multi-Bank Debt & Payment Tracker ===
 Contributors: maulinrozia
 Tags: debt tracker, loan calculator, avalanche, personal finance, sql
-Requires at least: 6.0
+Requires at least: 6.2
 Tested up to: 7.2
 Requires PHP: 7.4
 Stable tag: 1.0.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Self-hosted multi-bank debt payoff tracker with Avalanche allocator, hidden bank trap detector, and versioned snapshots stored locally in your WordPress SQL database.
+Self-hosted multi-bank debt payoff tracker with Avalanche allocator, trap detector, and versioned snapshots in your WordPress SQL database.
 
 == Description ==
 
