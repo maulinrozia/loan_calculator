@@ -5,4 +5,4 @@ compatibility_date = "2026-12-01"
 [[d1_databases]]
 binding = "DB"
 database_name = "debt-tracker-db"
-database_id = "80bb3333-865e-408e-93d5-95acfefe3c23"
+database_id = "REPLACE_WITH_YOUR_D1_DATABASE_ID"

@@ -132,6 +132,12 @@
             <span>Import JSON</span>
             <input type="file" accept=".json,application/json" onchange="importJSON(event)" class="hidden" />
           </label>
+          <button onclick="openVersionHistoryModal()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white hover:bg-indigo-50 text-slate-700 hover:text-indigo-700 border border-slate-200 text-xs sm:text-sm font-medium transition cursor-pointer" title="View & restore database version history">
+            <svg class="w-4 h-4 text-indigo-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+            Versions
+          </button>
           <button onclick="openSettingsModal()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 text-xs sm:text-sm font-medium transition cursor-pointer" title="Change Username or Password">
             <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
@@ -976,6 +982,37 @@
     </div>
   </div>
 
+  <!-- Modal: Database Version History -->
+  <div id="version-history-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 max-w-2xl w-full p-6 shadow-xl space-y-4 max-h-[85vh] flex flex-col">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <span class="text-xs font-semibold uppercase tracking-wider text-indigo-600">Cloudflare D1 Versioning</span>
+          <h3 class="text-lg font-bold text-slate-900 mt-0.5">Database Version History</h3>
+          <p class="text-xs text-slate-500 mt-0.5">Every JSON import, restore, and periodic sync is versioned in Cloudflare D1. Restore any previous snapshot below.</p>
+        </div>
+        <button onclick="closeVersionHistoryModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 cursor-pointer">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="flex items-center justify-between gap-2 pb-2 border-b border-slate-100">
+        <span id="version-history-status" class="text-xs text-slate-500">Loading versions...</span>
+        <button onclick="createManualSnapshot()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition cursor-pointer">
+          + Save Snapshot Now
+        </button>
+      </div>
+
+      <div id="version-history-list" class="overflow-y-auto space-y-2 pr-1 flex-1 min-h-[180px]"></div>
+
+      <div class="flex justify-end pt-2 border-t border-slate-100">
+        <button type="button" onclick="closeVersionHistoryModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-sm font-medium text-slate-700 hover:bg-slate-50 cursor-pointer">Close</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Modal: Add / Edit Historical Payment Log Entry -->
   <div id="log-entry-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
     <div class="bg-white rounded-2xl border border-slate-200 max-w-md w-full p-6 shadow-xl space-y-4">
@@ -1171,14 +1208,34 @@
     let currentPage = 'dashboard';
     let latestRecommendations = {};
 
-    // Core Storage, Cloudflare D1 Sync, Sort, and Toast Helpers
+    // Core Storage, Backend Sync (Cloudflare D1 or WordPress SQL), Sort, and Toast Helpers
+    function getApiConfig() {
+      const cfg = window.MBDT_API_CONFIG || {};
+      return {
+        baseUrl: (cfg.baseUrl || '/api').replace(/\/+$/, ''),
+        nonce: cfg.nonce || '',
+        syncLabel: cfg.syncLabel || 'Cloudflare D1 Synced'
+      };
+    }
+
+    function apiFetch(endpoint, options = {}) {
+      const cfg = getApiConfig();
+      const headers = { ...(options.headers || {}) };
+      if (cfg.nonce) headers['X-WP-Nonce'] = cfg.nonce;
+      return fetch(`${cfg.baseUrl}/${endpoint.replace(/^\/+/, '')}`, {
+        ...options,
+        credentials: options.credentials || 'same-origin',
+        headers
+      });
+    }
+
     function updateCloudSyncBadge(isCloud) {
       cloudSyncEnabled = !!isCloud;
       const badge = document.getElementById('cloud-sync-badge');
       if (!badge) return;
       if (cloudSyncEnabled) {
         badge.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-semibold';
-        badge.textContent = 'Cloudflare D1 Synced';
+        badge.textContent = getApiConfig().syncLabel;
       } else {
         badge.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[11px] font-semibold';
         badge.textContent = 'Local Browser Storage';
@@ -1200,7 +1257,7 @@
     async function hydrateFromCloudflareD1() {
       if (window.location.protocol === 'file:') return;
       try {
-        const res = await fetch('/api/state', { headers: { 'Accept': 'application/json' } });
+        const res = await apiFetch('state', { headers: { 'Accept': 'application/json' } });
         if (!res.ok) return;
         const data = await res.json();
         updateCloudSyncBadge(true);
@@ -1219,6 +1276,11 @@
             const currSel = document.getElementById('display-currency-select');
             if (currSel) currSel.value = displayCurrency;
           }
+          if (data.credentials && data.credentials.username && data.credentials.password) {
+            credentials = { ...DEFAULT_CREDENTIALS, ...data.credentials };
+            localStorage.setItem(AUTH_CREDS_KEY, JSON.stringify(credentials));
+            loadCredentials();
+          }
           localStorage.setItem(STORAGE_KEY, JSON.stringify(accounts));
           localStorage.setItem(HISTORY_KEY, JSON.stringify(paymentHistory));
           refreshAll();
@@ -1231,10 +1293,12 @@
       }
     }
 
-    async function syncToCloudflareD1() {
-      if (window.location.protocol === 'file:') return;
+    async function syncToCloudflareD1(options = {}) {
+      if (window.location.protocol === 'file:') {
+        return { ok: false, error: 'Running from local file://' };
+      }
       try {
-        const res = await fetch('/api/state', {
+        const res = await apiFetch('state', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -1242,19 +1306,30 @@
             paymentHistory,
             primeRate: currentPrimeRate,
             displayCurrency,
+            credentials,
+            source: options.source || 'auto-sync',
+            versionNote: options.versionNote || '',
             updatedAt: new Date().toISOString()
           })
         });
-        if (res.ok) updateCloudSyncBadge(true);
+        const contentType = res.headers.get('content-type') || '';
+        if (!res.ok || !contentType.includes('application/json')) {
+          updateCloudSyncBadge(false);
+          return { ok: false, error: `HTTP ${res.status}` };
+        }
+        const result = await res.json();
+        updateCloudSyncBadge(true);
+        return { ok: true, ...result };
       } catch (err) {
-        // Silently stay on localStorage when running offline/locally
+        updateCloudSyncBadge(false);
+        return { ok: false, error: err.message || 'Network error' };
       }
     }
 
-    function saveState() {
+    function saveState(options = {}) {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(accounts));
       localStorage.setItem(HISTORY_KEY, JSON.stringify(paymentHistory));
-      syncToCloudflareD1();
+      return syncToCloudflareD1(options);
     }
 
     function getSortedAccounts() {
@@ -1673,7 +1748,7 @@
       modal.classList.remove('flex');
     }
 
-    function saveCredentials(e) {
+    async function saveCredentials(e) {
       e.preventDefault();
       const newUser = document.getElementById('set-username').value.trim();
       const newPass = document.getElementById('set-password').value;
@@ -1699,7 +1774,15 @@
       localStorage.setItem(AUTH_CREDS_KEY, JSON.stringify(credentials));
       loadCredentials();
       closeSettingsModal();
-      showToast('Login credentials updated');
+      const syncResult = await syncToCloudflareD1({
+        source: 'security',
+        versionNote: 'Updated login credentials'
+      });
+      if (syncResult && syncResult.ok) {
+        showToast('Login credentials updated & saved to Cloudflare D1');
+      } else {
+        showToast(`Saved locally, but D1 sync failed (${syncResult?.error || 'offline'})`, 'warn');
+      }
     }
 
     // Formatters & Date Utilities
@@ -2852,23 +2935,50 @@
       const file = event.target.files?.[0];
       if (!file) return;
       const reader = new FileReader();
-      reader.onload = function (e) {
+      reader.onload = async function (e) {
         try {
           const parsed = JSON.parse(e.target.result);
-          if (!Array.isArray(parsed.accounts) || !Array.isArray(parsed.paymentHistory)) {
-            showToast('Invalid backup file format', 'warn');
+          if (!Array.isArray(parsed.accounts)) {
+            showToast('Invalid backup file format (missing accounts array)', 'warn');
             return;
           }
           accounts = parsed.accounts;
-          paymentHistory = parsed.paymentHistory;
+          paymentHistory = Array.isArray(parsed.paymentHistory) ? parsed.paymentHistory : [];
+
+          if (typeof parsed.primeRate === 'number' && !Number.isNaN(parsed.primeRate)) {
+            currentPrimeRate = parsed.primeRate;
+            localStorage.setItem(PRIME_RATE_KEY, String(currentPrimeRate));
+            const primeInput = document.getElementById('prime-rate-input');
+            if (primeInput) primeInput.value = currentPrimeRate.toFixed(2);
+          }
+
+          if (parsed.displayCurrency && FX_TO_CAD[parsed.displayCurrency]) {
+            displayCurrency = parsed.displayCurrency;
+            localStorage.setItem(DISPLAY_CURRENCY_KEY, displayCurrency);
+            const currSel = document.getElementById('display-currency-select');
+            if (currSel) currSel.value = displayCurrency;
+          }
+
           if (parsed.credentials && parsed.credentials.username && parsed.credentials.password) {
             credentials = parsed.credentials;
             localStorage.setItem(AUTH_CREDS_KEY, JSON.stringify(credentials));
             loadCredentials();
           }
-          saveState();
+
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(accounts));
+          localStorage.setItem(HISTORY_KEY, JSON.stringify(paymentHistory));
           refreshAll();
-          showToast(`Restored ${accounts.length} accounts & ${paymentHistory.length} payment logs`);
+
+          const syncResult = await syncToCloudflareD1({
+            source: 'import',
+            versionNote: `Imported ${file.name}`
+          });
+
+          if (syncResult && syncResult.ok) {
+            showToast(`Imported & saved ${accounts.length} accounts & ${paymentHistory.length} logs to D1 (versioned)`);
+          } else {
+            showToast(`Imported locally, but database save failed (${syncResult?.error || 'unknown error'})`, 'warn');
+          }
         } catch (err) {
           showToast('Could not parse JSON backup file', 'warn');
         } finally {
@@ -2876,6 +2986,147 @@
         }
       };
       reader.readAsText(file);
+    }
+
+    function openVersionHistoryModal() {
+      const modal = document.getElementById('version-history-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      loadVersionHistory();
+    }
+
+    function closeVersionHistoryModal() {
+      const modal = document.getElementById('version-history-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function escapeHTML(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    async function loadVersionHistory() {
+      const statusEl = document.getElementById('version-history-status');
+      const listEl = document.getElementById('version-history-list');
+      statusEl.textContent = 'Loading versions from Cloudflare D1...';
+      listEl.innerHTML = '';
+
+      if (window.location.protocol === 'file:') {
+        statusEl.textContent = 'Version history requires Cloudflare Pages / D1.';
+        return;
+      }
+
+      try {
+        const res = await apiFetch('versions', { headers: { 'Accept': 'application/json' } });
+        const contentType = res.headers.get('content-type') || '';
+        if (!res.ok || !contentType.includes('application/json')) {
+          statusEl.textContent = `Failed to load versions (HTTP ${res.status})`;
+          return;
+        }
+        const data = await res.json();
+        const versions = Array.isArray(data.versions) ? data.versions : [];
+        statusEl.textContent = `${versions.length} saved version${versions.length === 1 ? '' : 's'} in D1`;
+
+        if (versions.length === 0) {
+          listEl.innerHTML = '<div class="text-xs text-slate-500 py-8 text-center border border-dashed border-slate-200 rounded-xl">No version snapshots yet. Import a JSON file or click "Save Snapshot Now".</div>';
+          return;
+        }
+
+        const badgeMap = {
+          import: 'bg-emerald-100 text-emerald-700',
+          restore: 'bg-amber-100 text-amber-700',
+          manual: 'bg-indigo-100 text-indigo-700',
+          reset: 'bg-rose-100 text-rose-700',
+          'auto-sync': 'bg-slate-100 text-slate-600'
+        };
+
+        listEl.innerHTML = versions.map((v, idx) => {
+          const dt = new Date(v.created_at).toLocaleString();
+          const badgeClass = badgeMap[v.source] || 'bg-slate-100 text-slate-600';
+          const safeNote = escapeHTML(v.note || (v.source === 'auto-sync' ? 'Periodic auto-save' : 'Snapshot'));
+          return `
+            <div class="flex items-center justify-between gap-3 p-3 rounded-xl border border-slate-200 hover:border-indigo-200 bg-slate-50/50">
+              <div class="min-w-0">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="text-xs font-bold text-slate-900">v${v.id}</span>
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase ${badgeClass}">${escapeHTML(v.source)}</span>
+                  ${idx === 0 ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-indigo-50 text-indigo-700">Latest</span>' : ''}
+                </div>
+                <p class="text-xs text-slate-700 font-medium mt-1 truncate">${safeNote}</p>
+                <p class="text-[11px] text-slate-500 mt-0.5">${dt} &bull; ${v.account_count} accounts &bull; ${v.history_count} logs</p>
+              </div>
+              <button onclick="restoreVersion(${v.id})" class="shrink-0 px-3 py-1.5 rounded-lg bg-white hover:bg-indigo-600 text-indigo-600 hover:text-white border border-indigo-200 text-xs font-semibold transition cursor-pointer">
+                Restore
+              </button>
+            </div>
+          `;
+        }).join('');
+      } catch (err) {
+        statusEl.textContent = `Error loading versions: ${err.message}`;
+      }
+    }
+
+    async function createManualSnapshot() {
+      const note = prompt('Optional note for this snapshot:', 'Manual backup') ?? '';
+      const result = await syncToCloudflareD1({
+        source: 'manual',
+        versionNote: note.trim() || 'Manual snapshot'
+      });
+      if (result && result.ok) {
+        showToast('Saved new database version snapshot');
+        loadVersionHistory();
+      } else {
+        showToast(`Failed to save snapshot (${result?.error || 'unknown error'})`, 'warn');
+      }
+    }
+
+    async function restoreVersion(versionId) {
+      if (!confirm(`Restore database to version v${versionId}? Current state will be preserved as an earlier version.`)) return;
+      try {
+        const res = await apiFetch('versions', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ versionId })
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok || !data.payload) {
+          showToast(`Restore failed: ${data.error || 'HTTP ' + res.status}`, 'warn');
+          return;
+        }
+        const p = data.payload;
+        accounts = Array.isArray(p.accounts) ? p.accounts : accounts;
+        paymentHistory = Array.isArray(p.paymentHistory) ? p.paymentHistory : paymentHistory;
+        if (typeof p.primeRate === 'number') {
+          currentPrimeRate = p.primeRate;
+          localStorage.setItem(PRIME_RATE_KEY, String(currentPrimeRate));
+          const primeInput = document.getElementById('prime-rate-input');
+          if (primeInput) primeInput.value = currentPrimeRate.toFixed(2);
+        }
+        if (p.displayCurrency && FX_TO_CAD[p.displayCurrency]) {
+          displayCurrency = p.displayCurrency;
+          localStorage.setItem(DISPLAY_CURRENCY_KEY, displayCurrency);
+          const currSel = document.getElementById('display-currency-select');
+          if (currSel) currSel.value = displayCurrency;
+        }
+        if (p.credentials && p.credentials.username && p.credentials.password) {
+          credentials = { ...DEFAULT_CREDENTIALS, ...p.credentials };
+          localStorage.setItem(AUTH_CREDS_KEY, JSON.stringify(credentials));
+          loadCredentials();
+        }
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(accounts));
+        localStorage.setItem(HISTORY_KEY, JSON.stringify(paymentHistory));
+        refreshAll();
+        updateCloudSyncBadge(true);
+        showToast(`Restored database to v${versionId}`);
+        loadVersionHistory();
+      } catch (err) {
+        showToast(`Restore failed: ${err.message}`, 'warn');
+      }
     }
 
     function triggerDownload(content, filename, mimeType) {

@@ -73,9 +73,16 @@ CF_PAGES_PROJECT="my-debt-tracker" CF_D1_NAME="my-debt-db" ./deploy.sh
 
 **What the deploy script automates:**
 1. Verifies Wrangler auth (`npx wrangler whoami`, launching `wrangler login` if needed).
-2. Finds or creates a D1 database in **your** Cloudflare account and updates `wrangler.toml`.
+2. Finds or creates a D1 database in **your** Cloudflare account and updates your local gitignored `wrangler.toml`.
 3. Applies `schema.sql` (`tracker_state` and `state_versions`) remotely.
 4. Creates the Cloudflare Pages project if missing and deploys the site.
+
+### Updating Your Cloudflare Deployment
+Whenever new fixes or features are pushed to `main`, pull and redeploy (your D1 database data is preserved):
+```powershell
+git pull origin main
+.\deploy.ps1   # or ./deploy.sh on macOS/Linux
+```
 
 ---
 
