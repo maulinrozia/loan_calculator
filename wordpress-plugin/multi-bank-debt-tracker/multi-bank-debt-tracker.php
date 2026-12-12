@@ -10,7 +10,7 @@
  * Author URI:        https://github.com/maulinrozia
  * License:           GPL-2.0-or-later
  * License URI:       https://www.gnu.org/licenses/gpl-2.0.html
- * Text Domain:       multi-bank-debt-tracker
+ * Text Domain:       multi-bank-debt-payment-tracker
  * GitHub Plugin URI: https://github.com/maulinrozia/loan_calculator
  * Primary Branch:    main
  * Release Asset:     true
@@ -159,7 +159,7 @@ function mbdt_resolve_workspace( $requested_id = 0, $require_edit = false ) {
 	if ( empty( $permission ) ) {
 		return new WP_Error(
 			'mbdt_forbidden',
-			__( 'You do not have access to this workspace.', 'multi-bank-debt-tracker' ),
+			__( 'You do not have access to this workspace.', 'multi-bank-debt-payment-tracker' ),
 			array( 'status' => 403 )
 		);
 	}
@@ -167,7 +167,7 @@ function mbdt_resolve_workspace( $requested_id = 0, $require_edit = false ) {
 	if ( $require_edit && 'edit' !== $permission ) {
 		return new WP_Error(
 			'mbdt_read_only',
-			__( 'This shared workspace is view-only.', 'multi-bank-debt-tracker' ),
+			__( 'This shared workspace is view-only.', 'multi-bank-debt-payment-tracker' ),
 			array( 'status' => 403 )
 		);
 	}
@@ -205,7 +205,7 @@ function mbdt_authenticate_agent_token( WP_REST_Request $request, $require_write
 	if ( '' === $raw_token ) {
 		return new WP_Error(
 			'mbdt_missing_token',
-			__( 'Missing AI Agent Bearer token.', 'multi-bank-debt-tracker' ),
+			__( 'Missing AI Agent Bearer token.', 'multi-bank-debt-payment-tracker' ),
 			array( 'status' => 401 )
 		);
 	}
@@ -225,7 +225,7 @@ function mbdt_authenticate_agent_token( WP_REST_Request $request, $require_write
 	if ( ! $row || ! hash_equals( $row['token_hash'], $token_hash ) ) {
 		return new WP_Error(
 			'mbdt_invalid_token',
-			__( 'Invalid or revoked AI Agent token.', 'multi-bank-debt-tracker' ),
+			__( 'Invalid or revoked AI Agent token.', 'multi-bank-debt-payment-tracker' ),
 			array( 'status' => 401 )
 		);
 	}
@@ -233,7 +233,7 @@ function mbdt_authenticate_agent_token( WP_REST_Request $request, $require_write
 	if ( ! empty( $row['expires_at'] ) && strtotime( $row['expires_at'] . ' UTC' ) < time() ) {
 		return new WP_Error(
 			'mbdt_expired_token',
-			__( 'AI Agent token has expired.', 'multi-bank-debt-tracker' ),
+			__( 'AI Agent token has expired.', 'multi-bank-debt-payment-tracker' ),
 			array( 'status' => 401 )
 		);
 	}
@@ -241,7 +241,7 @@ function mbdt_authenticate_agent_token( WP_REST_Request $request, $require_write
 	if ( $require_write && 'write' !== $row['scope'] ) {
 		return new WP_Error(
 			'mbdt_read_only_token',
-			__( 'This AI Agent token has read-only scope.', 'multi-bank-debt-tracker' ),
+			__( 'This AI Agent token has read-only scope.', 'multi-bank-debt-payment-tracker' ),
 			array( 'status' => 403 )
 		);
 	}
@@ -990,19 +990,19 @@ function mbdt_agent_openapi_spec() {
  */
 function mbdt_register_admin_menu() {
 	add_menu_page(
-		__( 'Debt Tracker', 'multi-bank-debt-tracker' ),
-		__( 'Debt Tracker', 'multi-bank-debt-tracker' ),
+		__( 'Debt Tracker', 'multi-bank-debt-payment-tracker' ),
+		__( 'Debt Tracker', 'multi-bank-debt-payment-tracker' ),
 		'read',
-		'multi-bank-debt-tracker',
+		'multi-bank-debt-payment-tracker',
 		'mbdt_render_admin_page',
 		'dashicons-chart-line',
 		30
 	);
 
 	add_submenu_page(
-		'multi-bank-debt-tracker',
-		__( 'AI Agent Connect', 'multi-bank-debt-tracker' ),
-		__( 'AI Agent Connect', 'multi-bank-debt-tracker' ),
+		'multi-bank-debt-payment-tracker',
+		__( 'AI Agent Connect', 'multi-bank-debt-payment-tracker' ),
+		__( 'AI Agent Connect', 'multi-bank-debt-payment-tracker' ),
 		'read',
 		'multi-bank-debt-tracker-ai',
 		'mbdt_render_ai_settings_page'
@@ -1055,7 +1055,7 @@ function mbdt_render_ai_settings_page() {
 		);
 
 		$created_token = $raw_token;
-		$notice        = __( 'AI Agent token created. Copy it now — it will not be shown again.', 'multi-bank-debt-tracker' );
+		$notice        = __( 'AI Agent token created. Copy it now — it will not be shown again.', 'multi-bank-debt-payment-tracker' );
 	}
 
 	if ( isset( $_POST['mbdt_revoke_token_id'] ) && check_admin_referer( 'mbdt_ai_token_action', 'mbdt_ai_nonce' ) ) {
@@ -1069,7 +1069,7 @@ function mbdt_render_ai_settings_page() {
 			),
 			array( '%d', '%d' )
 		);
-		$notice = __( 'AI Agent token revoked.', 'multi-bank-debt-tracker' );
+		$notice = __( 'AI Agent token revoked.', 'multi-bank-debt-payment-tracker' );
 	}
 
 	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
@@ -1095,8 +1095,8 @@ function mbdt_render_ai_settings_page() {
 		. "  * POST {$agent_base}/versions with {\"versionId\": 1} (restore a snapshot)";
 	?>
 	<div class="wrap" style="max-width:960px;">
-		<h1><?php esc_html_e( 'AI Agent Connect — Private WordPress SQL Channel', 'multi-bank-debt-tracker' ); ?></h1>
-		<p><?php esc_html_e( 'Generate a scoped, revocable Bearer token so any AI Agent (Antigravity, Claude, ChatGPT, Cursor, Codex, Gemini, or custom scripts) can securely access your private workspace directly on your WordPress server — even when you are logged out.', 'multi-bank-debt-tracker' ); ?></p>
+		<h1><?php esc_html_e( 'AI Agent Connect — Private WordPress SQL Channel', 'multi-bank-debt-payment-tracker' ); ?></h1>
+		<p><?php esc_html_e( 'Generate a scoped, revocable Bearer token so any AI Agent (Antigravity, Claude, ChatGPT, Cursor, Codex, Gemini, or custom scripts) can securely access your private workspace directly on your WordPress server — even when you are logged out.', 'multi-bank-debt-payment-tracker' ); ?></p>
 
 		<?php if ( $notice ) : ?>
 			<div class="notice notice-success is-dismissible"><p><strong><?php echo esc_html( $notice ); ?></strong></p></div>
@@ -1104,70 +1104,70 @@ function mbdt_render_ai_settings_page() {
 
 		<?php if ( $created_token ) : ?>
 			<div class="card" style="max-width:100%;padding:16px;border-left:4px solid #10b981;margin-bottom:20px;">
-				<h2 style="margin-top:0;"><?php esc_html_e( 'Your New AI Agent Token (Save Now)', 'multi-bank-debt-tracker' ); ?></h2>
+				<h2 style="margin-top:0;"><?php esc_html_e( 'Your New AI Agent Token (Save Now)', 'multi-bank-debt-payment-tracker' ); ?></h2>
 				<input type="text" readonly value="<?php echo esc_attr( $created_token ); ?>" onclick="this.select();" style="width:100%;font-family:monospace;padding:8px;font-size:13px;" />
 			</div>
 		<?php endif; ?>
 
 		<div class="card" style="max-width:100%;padding:16px;margin-bottom:20px;">
-			<h2 style="margin-top:0;"><?php esc_html_e( 'Create AI Agent Token', 'multi-bank-debt-tracker' ); ?></h2>
+			<h2 style="margin-top:0;"><?php esc_html_e( 'Create AI Agent Token', 'multi-bank-debt-payment-tracker' ); ?></h2>
 			<form method="post">
 				<?php wp_nonce_field( 'mbdt_ai_token_action', 'mbdt_ai_nonce' ); ?>
 				<table class="form-table" role="presentation">
 					<tr>
-						<th scope="row"><label for="token_label"><?php esc_html_e( 'Agent Name / Label', 'multi-bank-debt-tracker' ); ?></label></th>
+						<th scope="row"><label for="token_label"><?php esc_html_e( 'Agent Name / Label', 'multi-bank-debt-payment-tracker' ); ?></label></th>
 						<td><input name="token_label" id="token_label" type="text" class="regular-text" placeholder="e.g. Antigravity, Claude, Cursor" required /></td>
 					</tr>
 					<tr>
-						<th scope="row"><label for="token_scope"><?php esc_html_e( 'Permission Scope', 'multi-bank-debt-tracker' ); ?></label></th>
+						<th scope="row"><label for="token_scope"><?php esc_html_e( 'Permission Scope', 'multi-bank-debt-payment-tracker' ); ?></label></th>
 						<td>
 							<select name="token_scope" id="token_scope">
-								<option value="write"><?php esc_html_e( 'Read & Write (View & update accounts/payments)', 'multi-bank-debt-tracker' ); ?></option>
-								<option value="read"><?php esc_html_e( 'Read Only (Analyze debt & payoff only)', 'multi-bank-debt-tracker' ); ?></option>
+								<option value="write"><?php esc_html_e( 'Read & Write (View & update accounts/payments)', 'multi-bank-debt-payment-tracker' ); ?></option>
+								<option value="read"><?php esc_html_e( 'Read Only (Analyze debt & payoff only)', 'multi-bank-debt-payment-tracker' ); ?></option>
 							</select>
 						</td>
 					</tr>
 					<tr>
-						<th scope="row"><label for="token_ttl"><?php esc_html_e( 'Expiration', 'multi-bank-debt-tracker' ); ?></label></th>
+						<th scope="row"><label for="token_ttl"><?php esc_html_e( 'Expiration', 'multi-bank-debt-payment-tracker' ); ?></label></th>
 						<td>
 							<select name="token_ttl" id="token_ttl">
-								<option value="90"><?php esc_html_e( '90 Days', 'multi-bank-debt-tracker' ); ?></option>
-								<option value="30"><?php esc_html_e( '30 Days', 'multi-bank-debt-tracker' ); ?></option>
-								<option value="365"><?php esc_html_e( '1 Year', 'multi-bank-debt-tracker' ); ?></option>
-								<option value="0"><?php esc_html_e( 'Never Expire (Revoke manually)', 'multi-bank-debt-tracker' ); ?></option>
+								<option value="90"><?php esc_html_e( '90 Days', 'multi-bank-debt-payment-tracker' ); ?></option>
+								<option value="30"><?php esc_html_e( '30 Days', 'multi-bank-debt-payment-tracker' ); ?></option>
+								<option value="365"><?php esc_html_e( '1 Year', 'multi-bank-debt-payment-tracker' ); ?></option>
+								<option value="0"><?php esc_html_e( 'Never Expire (Revoke manually)', 'multi-bank-debt-payment-tracker' ); ?></option>
 							</select>
 						</td>
 					</tr>
 				</table>
 				<p class="submit">
-					<button type="submit" name="mbdt_create_token" value="1" class="button button-primary"><?php esc_html_e( 'Generate Secure Token', 'multi-bank-debt-tracker' ); ?></button>
+					<button type="submit" name="mbdt_create_token" value="1" class="button button-primary"><?php esc_html_e( 'Generate Secure Token', 'multi-bank-debt-payment-tracker' ); ?></button>
 				</p>
 			</form>
 		</div>
 
 		<div class="card" style="max-width:100%;padding:16px;margin-bottom:20px;">
-			<h2 style="margin-top:0;"><?php esc_html_e( 'Connect Any AI Agent (Copy & Paste Prompt)', 'multi-bank-debt-tracker' ); ?></h2>
-			<p class="description"><?php esc_html_e( 'Paste this into any AI Agent, or point OpenAPI-compatible agents at the OpenAPI Spec URL below:', 'multi-bank-debt-tracker' ); ?></p>
+			<h2 style="margin-top:0;"><?php esc_html_e( 'Connect Any AI Agent (Copy & Paste Prompt)', 'multi-bank-debt-payment-tracker' ); ?></h2>
+			<p class="description"><?php esc_html_e( 'Paste this into any AI Agent, or point OpenAPI-compatible agents at the OpenAPI Spec URL below:', 'multi-bank-debt-payment-tracker' ); ?></p>
 			<p><code><?php echo esc_html( $openapi_url ); ?></code></p>
 			<textarea readonly rows="8" onclick="this.select();" style="width:100%;font-family:monospace;font-size:12px;padding:10px;"><?php echo esc_textarea( $agent_prompt ); ?></textarea>
 		</div>
 
 		<div class="card" style="max-width:100%;padding:16px;">
-			<h2 style="margin-top:0;"><?php esc_html_e( 'Active AI Agent Tokens', 'multi-bank-debt-tracker' ); ?></h2>
+			<h2 style="margin-top:0;"><?php esc_html_e( 'Active AI Agent Tokens', 'multi-bank-debt-payment-tracker' ); ?></h2>
 			<table class="widefat striped">
 				<thead>
 					<tr>
-						<th><?php esc_html_e( 'Label', 'multi-bank-debt-tracker' ); ?></th>
-						<th><?php esc_html_e( 'Token Prefix', 'multi-bank-debt-tracker' ); ?></th>
-						<th><?php esc_html_e( 'Scope', 'multi-bank-debt-tracker' ); ?></th>
-						<th><?php esc_html_e( 'Last Used (UTC)', 'multi-bank-debt-tracker' ); ?></th>
-						<th><?php esc_html_e( 'Expires (UTC)', 'multi-bank-debt-tracker' ); ?></th>
-						<th><?php esc_html_e( 'Action', 'multi-bank-debt-tracker' ); ?></th>
+						<th><?php esc_html_e( 'Label', 'multi-bank-debt-payment-tracker' ); ?></th>
+						<th><?php esc_html_e( 'Token Prefix', 'multi-bank-debt-payment-tracker' ); ?></th>
+						<th><?php esc_html_e( 'Scope', 'multi-bank-debt-payment-tracker' ); ?></th>
+						<th><?php esc_html_e( 'Last Used (UTC)', 'multi-bank-debt-payment-tracker' ); ?></th>
+						<th><?php esc_html_e( 'Expires (UTC)', 'multi-bank-debt-payment-tracker' ); ?></th>
+						<th><?php esc_html_e( 'Action', 'multi-bank-debt-payment-tracker' ); ?></th>
 					</tr>
 				</thead>
 				<tbody>
 					<?php if ( empty( $tokens ) ) : ?>
-						<tr><td colspan="6"><?php esc_html_e( 'No AI Agent tokens created yet.', 'multi-bank-debt-tracker' ); ?></td></tr>
+						<tr><td colspan="6"><?php esc_html_e( 'No AI Agent tokens created yet.', 'multi-bank-debt-payment-tracker' ); ?></td></tr>
 					<?php else : ?>
 						<?php foreach ( $tokens as $tok ) : ?>
 							<tr>
@@ -1180,7 +1180,7 @@ function mbdt_render_ai_settings_page() {
 									<form method="post" style="display:inline;">
 										<?php wp_nonce_field( 'mbdt_ai_token_action', 'mbdt_ai_nonce' ); ?>
 										<input type="hidden" name="mbdt_revoke_token_id" value="<?php echo esc_attr( $tok['id'] ); ?>" />
-										<button type="submit" class="button button-small" style="color:#b91c1c;"><?php esc_html_e( 'Revoke', 'multi-bank-debt-tracker' ); ?></button>
+										<button type="submit" class="button button-small" style="color:#b91c1c;"><?php esc_html_e( 'Revoke', 'multi-bank-debt-payment-tracker' ); ?></button>
 									</form>
 								</td>
 							</tr>
@@ -1208,7 +1208,7 @@ function mbdt_get_iframe_html( $height = 'calc(100vh - 95px)' ) {
 		'<iframe src="%s" style="width:100%%;height:%s;min-height:760px;border:0;border-radius:12px;background:#f8fafc;" title="%s"></iframe>',
 		esc_url( $app_url ),
 		esc_attr( $height ),
-		esc_attr__( 'Multi-Bank Debt & Payment Tracker', 'multi-bank-debt-tracker' )
+		esc_attr__( 'Multi-Bank Debt & Payment Tracker', 'multi-bank-debt-payment-tracker' )
 	);
 	return wp_kses(
 		$html,
@@ -1239,7 +1239,7 @@ function mbdt_render_admin_page() {
  */
 function mbdt_shortcode_handler() {
 	if ( ! is_user_logged_in() ) {
-		return '<p>' . esc_html__( 'Please log in to WordPress to access your private Debt Tracker.', 'multi-bank-debt-tracker' ) . '</p>';
+		return '<p>' . esc_html__( 'Please log in to WordPress to access your private Debt Tracker.', 'multi-bank-debt-payment-tracker' ) . '</p>';
 	}
 	return mbdt_get_iframe_html( '860px' );
 }
@@ -1250,18 +1250,22 @@ add_shortcode( 'debt_tracker', 'mbdt_shortcode_handler' );
  */
 function mbdt_ajax_render_app() {
 	if ( ! is_user_logged_in() || ! check_ajax_referer( 'mbdt_render_app', '_wpnonce', false ) ) {
-		wp_die( esc_html__( 'Unauthorized.', 'multi-bank-debt-tracker' ), 403 );
+		wp_die( esc_html__( 'Unauthorized.', 'multi-bank-debt-payment-tracker' ), 403 );
 	}
 
 	$app_file = MBDT_PLUGIN_DIR . 'assets/app.html';
 	if ( ! file_exists( $app_file ) ) {
-		wp_die( esc_html__( 'App template not found.', 'multi-bank-debt-tracker' ), 500 );
+		wp_die( esc_html__( 'App template not found.', 'multi-bank-debt-payment-tracker' ), 500 );
 	}
 
 	$current_user = wp_get_current_user();
 	$html         = file_get_contents( $app_file ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
-	$css_url      = plugins_url( 'assets/app.css', __FILE__ ) . '?ver=' . rawurlencode( MBDT_VERSION );
-	$config       = array(
+	wp_enqueue_style( 'mbdt-app', plugins_url( 'assets/app.css', __FILE__ ), array(), MBDT_VERSION );
+	ob_start();
+	wp_print_styles( 'mbdt-app' );
+	$styles_html = ob_get_clean();
+
+	$config = array(
 		'wpMode'      => true,
 		'baseUrl'     => untrailingslashit( rest_url( 'mbdt/v1' ) ),
 		'nonce'       => wp_create_nonce( 'wp_rest' ),
@@ -1273,9 +1277,8 @@ function mbdt_ajax_render_app() {
 		),
 	);
 
-	$inject  = '<link rel="stylesheet" href="' . esc_url( $css_url ) . '" />' . "\n";
-	$inject .= '<script>window.MBDT_API_CONFIG = ' . wp_json_encode( $config ) . ';</script>' . "\n</head>";
-	$html    = str_replace( '</head>', $inject, $html );
+	$inject = $styles_html . "\n" . '<script>window.MBDT_API_CONFIG = ' . wp_json_encode( $config ) . ';</script>' . "\n</head>";
+	$html   = str_replace( '</head>', $inject, $html );
 
 	header( 'Content-Type: text/html; charset=utf-8' );
 	echo $html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Static local HTML template with wp_json_encode() and esc_url() injected headers.

@@ -143,7 +143,7 @@ class MBDT_GitHub_Updater {
 				'new_version' => $release['version'],
 				'url'         => $release['html_url'],
 				'package'     => $release['download_url'],
-				'tested'      => '6.7',
+				'tested'      => '7.2',
 			);
 		}
 
@@ -177,7 +177,7 @@ class MBDT_GitHub_Updater {
 			'download_link' => $release['download_url'],
 			'last_updated'  => $release['published_at'],
 			'requires'      => '6.0',
-			'tested'        => '6.7',
+			'tested'        => '7.2',
 			'requires_php'  => '7.4',
 			'sections'      => array(
 				'description' => '<p>Self-hosted multi-bank debt payoff tracker backed by your own WordPress SQL database.</p>',
