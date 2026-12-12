@@ -1,22 +1,61 @@
-# Multi-Bank Debt & Payment Tracker (Cloudflare Pages + D1)
+<div align="center">
 
-A single-file frontend (`index.html`) backed by Cloudflare Pages Functions (`functions/api/state.js`, `functions/api/versions.js`) and Cloudflare D1 (`schema.sql`).
+<img src="assets/hero-banner.jpg" alt="Multi-Bank Debt & Payment Tracker Hero Banner" width="100%" />
 
-All default accounts and payment logs in this repository are **empty (`[]`)** so no personal financial data is stored in Git. Your real accounts, balances, payment logs, version snapshots, and custom lock credentials are stored in your own Cloudflare D1 database.
+# Multi-Bank Debt & Payment Tracker
+
+**A zero-dependency, single-file debt payoff dashboard with Cloudflare Pages Functions & Cloudflare D1 versioned persistence.**
+
+[![Cloudflare Pages](https://img.shields.io/badge/Cloudflare-Pages-F38020?style=for-the-badge&logo=cloudflare&logoColor=white)](https://pages.cloudflare.com/)
+[![Cloudflare D1](https://img.shields.io/badge/Cloudflare-D1%20SQLite-F38020?style=for-the-badge&logo=cloudflare&logoColor=white)](https://developers.cloudflare.com/d1/)
+[![Zero Personal Data](https://img.shields.io/badge/Repo%20Data-Zero%20Defaults-10B981?style=for-the-badge)](#privacy--zero-data-design)
+[![Deploy](https://img.shields.io/badge/Deploy-1--Command%20Ready-6366F1?style=for-the-badge)](#quick-start-one-command-deploy)
+
+</div>
 
 ---
 
-## Option 1: One-Command Deploy (No AI Needed)
+## Why This Project?
+
+Most debt trackers either lock your financial data in someone else's cloud or require heavy build toolchains to self-host. This tracker gives you a **full-stack personal finance app** that deploys to your own **free Cloudflare account** in under a minute — with **zero personal data** stored in Git.
+
+## Key Features
+
+| Capability | Description |
+| :--- | :--- |
+| **Multi-Country & Multi-Currency** | Supports **CAD, USD, INR, GBP, and EUR** profiles with configurable bank prime rates and personal spreads. |
+| **Smart Avalanche Allocator** | Ranks credit cards and lines of credit by APR to minimize total interest paid and accelerate payoff dates. |
+| **Hidden Bank Trap Detector** | Flags residual trailing interest, promotional rate cliffs, and minimum-payment traps before they cost you. |
+| **Versioned Cloud Sync (D1)** | Persists accounts, payment audit logs, and lock credentials to **Cloudflare D1** with up to 50 restorable snapshots. |
+| **Built-In Lock Screen** | Protects your live dashboard behind username/password authentication stored in your private D1 database. |
+| **Zero-Build Frontend** | Pure HTML/JS/Tailwind frontend (`index.html`) paired with serverless Pages Functions (`functions/api/`). |
+
+---
+
+## Architecture
+
+```mermaid
+flowchart LR
+    U[Browser / Dashboard] -->|Static UI| P[Cloudflare Pages<br/>index.html]
+    U -->|GET / POST /api/state| F1[Pages Function<br/>functions/api/state.js]
+    U -->|GET / POST /api/versions| F2[Pages Function<br/>functions/api/versions.js]
+    F1 --> D1[(Cloudflare D1<br/>tracker_state)]
+    F2 --> D1V[(Cloudflare D1<br/>state_versions)]
+```
+
+---
+
+## Quick Start (One-Command Deploy)
 
 ### Prerequisites
-- [Node.js](https://nodejs.org/) (v18+)
+- [Node.js](https://nodejs.org/) **v18+**
 - A free [Cloudflare](https://dash.cloudflare.com/) account
 
 ### Windows (PowerShell)
 ```powershell
 .\deploy.ps1
 ```
-Optional custom names:
+Optional custom project or database name:
 ```powershell
 .\deploy.ps1 -ProjectName "my-debt-tracker" -DbName "my-debt-db"
 ```
@@ -26,22 +65,22 @@ Optional custom names:
 chmod +x deploy.sh
 ./deploy.sh
 ```
-Optional custom names:
+Optional custom project or database name:
 ```bash
 CF_PAGES_PROJECT="my-debt-tracker" CF_D1_NAME="my-debt-db" ./deploy.sh
 ```
 
-What the script does automatically:
-1. Checks `npx wrangler whoami` (and opens `wrangler login` if needed).
-2. Finds or creates your Cloudflare D1 database and updates `wrangler.toml` with your `database_id`.
-3. Applies `schema.sql` (`tracker_state` and `state_versions` tables) to your remote D1 database.
-4. Creates the Cloudflare Pages project if it does not exist yet and deploys the app.
+**What the deploy script automates:**
+1. Verifies Wrangler auth (`npx wrangler whoami`, launching `wrangler login` if needed).
+2. Finds or creates a D1 database in **your** Cloudflare account and updates `wrangler.toml`.
+3. Applies `schema.sql` (`tracker_state` and `state_versions`) remotely.
+4. Creates the Cloudflare Pages project if missing and deploys the site.
 
 ---
 
-## Option 2: Deploy Using Any Agentic AI
+## Deploy with Any Agentic AI
 
-Open this repository in any AI coding agent (Antigravity, Claude Code, Cursor, Codex, Gemini CLI, etc.) and paste:
+Open this repository in **Antigravity**, **Claude Code**, **Cursor**, **Codex**, **Gemini CLI**, or any coding agent and paste:
 
 ```text
 Deploy this app to my Cloudflare account using the included deploy script:
@@ -53,7 +92,31 @@ Deploy this app to my Cloudflare account using the included deploy script:
 
 ---
 
-## First-Time Login
-- **Default Username:** `admin`
-- **Default Password / PIN:** `changeme`
-- Change both immediately after signing in via **Security** in the top bar (stored in your Cloudflare D1 database).
+## Privacy & Zero-Data Design
+
+- **Empty Defaults in Git:** `DEFAULT_ACCOUNTS` and `DEFAULT_PAYMENT_HISTORY` are empty arrays (`[]`). No bank names, balances, or transaction logs exist in this repository.
+- **Private Persistence:** All accounts, payment logs, version snapshots, and custom security credentials live exclusively in **your** Cloudflare D1 database.
+- **First-Time Login:**
+  - **Username:** `admin`
+  - **Password / PIN:** `changeme`
+  - Update both immediately in **Security** after your first sign-in.
+
+---
+
+## Repository Structure
+
+```text
+.
+├── assets/
+│   └── hero-banner.jpg           # GitHub repository hero banner
+├── functions/
+│   └── api/
+│       ├── state.js              # GET/POST primary state + automatic D1 version snapshots
+│       └── versions.js           # List & restore up to 50 D1 state snapshots
+├── deploy.ps1                    # One-command Cloudflare Pages + D1 deploy (Windows)
+├── deploy.sh                     # One-command Cloudflare Pages + D1 deploy (macOS/Linux)
+├── index.html                    # Main application (single-file frontend)
+├── schema.sql                    # Cloudflare D1 schema (tracker_state, state_versions)
+├── wrangler.toml                 # Cloudflare Pages + D1 binding configuration
+└── README.md
+```
