@@ -11,6 +11,9 @@
  * License:           GPL-2.0-or-later
  * License URI:       https://www.gnu.org/licenses/gpl-2.0.html
  * Text Domain:       multi-bank-debt-tracker
+ * GitHub Plugin URI: https://github.com/maulinrozia/loan_calculator
+ * Primary Branch:    main
+ * Release Asset:     true
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -19,6 +22,11 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 define( 'MBDT_VERSION', '1.0.0' );
 define( 'MBDT_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
+
+if ( is_admin() && file_exists( MBDT_PLUGIN_DIR . 'includes/class-mbdt-github-updater.php' ) ) {
+	require_once MBDT_PLUGIN_DIR . 'includes/class-mbdt-github-updater.php';
+	new MBDT_GitHub_Updater( __FILE__, MBDT_VERSION );
+}
 
 /**
  * Create WordPress SQL tables on plugin activation.

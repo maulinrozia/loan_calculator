@@ -15,7 +15,7 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Sync app.html (strip external CDNs) and package WordPress plugin ZIP
+      - name: Sync app.html (strip external CDNs) and package WordPress plugin ZIPs
         run: |
           mkdir -p dist
           node -e '
@@ -25,7 +25,14 @@ jobs:
             html = html.replace(/^\s*<link[^>]*fonts\.g(?:oogleapis|static)\.com[^>]*>\r?\n/gm, "");
             fs.writeFileSync("wordpress-plugin/multi-bank-debt-tracker/assets/app.html", html);
           '
+          # 1. GitHub Edition (includes automatic GitHub Release updater for self-hosted WP sites)
           (cd wordpress-plugin && zip -r ../dist/multi-bank-debt-tracker-wp.zip multi-bank-debt-tracker)
+
+          # 2. WordPress.org Edition (excludes custom remote updater per WP.org Guideline 8)
+          mkdir -p /tmp/wporg-build
+          cp -r wordpress-plugin/multi-bank-debt-tracker /tmp/wporg-build/
+          rm -rf /tmp/wporg-build/multi-bank-debt-tracker/includes/class-mbdt-github-updater.php
+          (cd /tmp/wporg-build && zip -r "$GITHUB_WORKSPACE/dist/multi-bank-debt-tracker-wporg.zip" multi-bank-debt-tracker)
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
@@ -33,5 +40,6 @@ jobs:
           generate_release_notes: true
           files: |
             dist/multi-bank-debt-tracker-wp.zip
+            dist/multi-bank-debt-tracker-wporg.zip
             index.html
             schema.sql
