@@ -27,8 +27,10 @@ Most debt trackers either lock your financial data in someone else's cloud or re
 | **Multi-Country & Multi-Currency** | Supports **CAD, USD, INR, GBP, and EUR** profiles with configurable bank prime rates and personal spreads. |
 | **Smart Avalanche Allocator** | Ranks credit cards and lines of credit by APR to minimize total interest paid and accelerate payoff dates. |
 | **Hidden Bank Trap Detector** | Flags residual trailing interest, promotional rate cliffs, and minimum-payment traps before they cost you. |
-| **Versioned Cloud Sync (D1)** | Persists accounts, payment audit logs, and lock credentials to **Cloudflare D1** with up to 50 restorable snapshots. |
-| **Built-In Lock Screen** | Protects your live dashboard behind username/password authentication stored in your private D1 database. |
+| **Versioned Persistence** | Persists accounts, payment audit logs, and snapshots to **Cloudflare D1** or **WordPress SQL (`$wpdb`)** with up to 50 restorable versions. |
+| **Per-User Workspaces & Sharing** | In WordPress, auth ties directly to your WordPress login with strict per-user SQL isolation (even across admins) and optional **Can Edit / View Only** sharing. |
+| **AI Agent Connect (Bearer + OpenAPI)** | Generate scoped, revocable SHA-256-hashed Bearer tokens in **Cloudflare** or **WordPress** so any AI Agent stays connected even when you are logged out. |
+| **Built-In Lock Screen (Cloudflare)** | Protects standalone/Cloudflare deployments behind username/password authentication stored in your private D1 database. |
 | **Zero-Build Frontend** | Pure HTML/JS/Tailwind frontend (`index.html`) paired with serverless Pages Functions (`functions/api/`). |
 
 ---
@@ -104,14 +106,26 @@ Deploy this app to my Cloudflare account using the included deploy script:
 
 Prefer to keep everything inside your own WordPress site and SQL database with **zero external services**?
 
-1. Download **`multi-bank-debt-tracker-wp.zip`** from the [GitHub Releases](https://github.com/maulinrozia/loan_calculator/releases) page (or zip `wordpress-plugin/multi-bank-debt-tracker`).
+1. Download **`multi-bank-debt-tracker-wp.zip`** from the [GitHub Releases](https://github.com/maulinrozia/loan_calculator/releases) page (includes automatic GitHub Release updates).
 2. In WordPress Admin, go to **Plugins → Add New → Upload Plugin**, upload the ZIP, and click **Activate**.
 3. Open **Debt Tracker** in the left WordPress Admin menu, or embed `[debt_tracker]` on any private logged-in page.
 
-All data is saved per WordPress user inside `wp_mbdt_state` and `wp_mbdt_versions` via `$wpdb` and WordPress REST API (`/wp-json/mbdt/v1/*`) — **nothing leaves your WordPress server**.
+- **Tied to Your WordPress Login:** No secondary app username/password is required inside WordPress.
+- **Per-User Private Workspaces:** Every WordPress user (including separate admins) gets their own isolated SQL workspace (`wp_mbdt_state` & `wp_mbdt_versions`). Nothing leaves your WordPress server.
+- **Explicit Workspace Sharing:** Use the **Share** button in the app bar to grant or revoke `Can Edit` or `View Only` access to another WordPress user on the same site.
 
 ### WordPress.org SVN Auto-Sync (Optional)
 Once approved on WordPress.org, [wordpress-org-deploy.yml](.github/workflows/wordpress-org-deploy.yml) automatically pushes tagged releases (`v*`) to WordPress.org SVN when `SVN_USERNAME` and `SVN_PASSWORD` GitHub Secrets are set (with optional `WP_ORG_SLUG` repository variable, defaulting to `multi-bank-debt-payment-tracker`). It skips safely when those secrets are not configured.
+
+---
+
+## AI Agent Connect (Cloudflare D1 & WordPress SQL)
+
+Connect **Antigravity, Claude, ChatGPT, Cursor, Codex, Gemini, LangChain, or custom scripts** directly to your private tracker — even while you are logged out:
+
+- **On Cloudflare Pages + D1:** Click **AI Agent** in the top bar to generate a scoped (`Read & Write` or `Read Only`), expiring/revocable Bearer token (`mbdt_...`) and copy the universal prompt or OpenAPI spec (`/api/agent/openapi.json`).
+- **On WordPress:** Open **Debt Tracker → AI Agent Connect** in WordPress Admin to generate per-user Bearer tokens, view last-used timestamps, revoke access anytime, and copy the OpenAPI spec (`/wp-json/mbdt/v1/agent/openapi.json`).
+- **Security:** Only **SHA-256 hashes** of tokens are stored in `agent_tokens` / `wp_mbdt_agent_tokens`, and all writes automatically record an `ai-agent` version snapshot.
 
 ---
 
@@ -130,16 +144,23 @@ Once approved on WordPress.org, [wordpress-org-deploy.yml](.github/workflows/wor
 
 ```text
 .
+├── .github/workflows/
+│   ├── release.yml               # Packages GitHub & WP.org ZIPs on v* tags
+│   └── wordpress-org-deploy.yml  # Optional WordPress.org SVN auto-sync
 ├── assets/
 │   └── hero-banner.jpg           # GitHub repository hero banner
-├── functions/
-│   └── api/
-│       ├── state.js              # GET/POST primary state + automatic D1 version snapshots
-│       └── versions.js           # List & restore up to 50 D1 state snapshots
-├── deploy.ps1                    # One-command Cloudflare Pages + D1 deploy (Windows)
-├── deploy.sh                     # One-command Cloudflare Pages + D1 deploy (macOS/Linux)
-├── index.html                    # Main application (single-file frontend)
-├── schema.sql                    # Cloudflare D1 schema (tracker_state, state_versions)
-├── wrangler.toml                 # Cloudflare Pages + D1 binding configuration
+├── functions/api/
+│   ├── state.js                  # Cloudflare D1 state GET/POST + snapshots
+│   ├── versions.js               # Cloudflare D1 version history & restore
+│   └── agent/                    # Logged-out AI Agent Bearer endpoints + OpenAPI spec
+├── lib/
+│   └── agent-auth.js             # Web Crypto SHA-256 token auth for Cloudflare Pages
+├── wordpress-plugin/
+│   └── multi-bank-debt-tracker/  # Self-hosted WordPress SQL plugin + AI Agent Connect
+├── deploy.ps1 / deploy.sh        # One-command Cloudflare Pages + D1 deploy
+├── index.html                    # Main single-file frontend
+├── schema.sql                    # Cloudflare D1 schema (state, versions, agent_tokens)
+├── wrangler.example.toml         # Template config (local wrangler.toml is gitignored)
+├── LICENSE                       # GPL-2.0-or-later
 └── README.md
 ```
