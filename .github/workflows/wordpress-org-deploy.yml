@@ -1,0 +1,41 @@
+name: WordPress.org SVN Deploy
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+jobs:
+  deploy-wporg:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        if: ${{ secrets.SVN_USERNAME != '' && secrets.SVN_PASSWORD != '' }}
+        uses: actions/checkout@v4
+
+      - name: Prepare clean WordPress.org plugin build
+        if: ${{ secrets.SVN_USERNAME != '' && secrets.SVN_PASSWORD != '' }}
+        run: |
+          mkdir -p /tmp/wporg-plugin
+          node -e '
+            const fs = require("fs");
+            let html = fs.readFileSync("index.html", "utf8");
+            html = html.replace(/^\s*<script src="https:\/\/cdn\.tailwindcss\.com"><\/script>\r?\n/gm, "");
+            html = html.replace(/^\s*<link[^>]*fonts\.g(?:oogleapis|static)\.com[^>]*>\r?\n/gm, "");
+            fs.writeFileSync("wordpress-plugin/multi-bank-debt-tracker/assets/app.html", html);
+          '
+          cp -r wordpress-plugin/multi-bank-debt-tracker/* /tmp/wporg-plugin/
+          rm -rf /tmp/wporg-plugin/includes/class-mbdt-github-updater.php
+          rm -rf wordpress-plugin/multi-bank-debt-tracker/.git || true
+          mkdir -p build
+          cp -r /tmp/wporg-plugin/* build/
+
+      - name: Deploy to WordPress.org SVN
+        if: ${{ secrets.SVN_USERNAME != '' && secrets.SVN_PASSWORD != '' }}
+        uses: 10up/action-wordpress-plugin-deploy@stable
+        env:
+          SLUG: ${{ vars.WP_ORG_SLUG || 'rozia-multi-bank-debt-payment-tracker' }}
+          SVN_USERNAME: ${{ secrets.SVN_USERNAME }}
+          SVN_PASSWORD: ${{ secrets.SVN_PASSWORD }}
+          BUILD_DIR: build
