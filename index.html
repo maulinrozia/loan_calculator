@@ -1,0 +1,3151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Multi-Bank Debt & Payment Tracker</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen antialiased selection:bg-indigo-100 selection:text-indigo-900">
+
+  <!-- Toast Notification Banner (Replaces alert) -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Light-Mode Login / Lock Screen Overlay -->
+  <div id="auth-overlay" class="fixed inset-0 z-40 bg-slate-100/95 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl border border-slate-200 max-w-md w-full p-6 sm:p-8 shadow-xl space-y-6">
+      <div class="text-center space-y-2">
+        <div class="w-12 h-12 rounded-2xl bg-indigo-600 text-white flex items-center justify-center mx-auto shadow-sm">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+          </svg>
+        </div>
+        <h2 class="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">Debt & Payment Tracker</h2>
+        <p class="text-xs sm:text-sm text-slate-500">Sign in to view your multi-country bank balances, payment logs, and Avalanche payoff schedule.</p>
+      </div>
+
+      <div id="auth-hint-box" class="rounded-2xl bg-indigo-50/80 border border-indigo-100 p-3.5 text-xs text-indigo-900 space-y-1">
+        <div class="font-semibold flex items-center gap-1.5 text-indigo-700">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+          <span>First-Time Default Credentials</span>
+        </div>
+        <p>Username: <code class="px-1.5 py-0.5 rounded bg-white border border-indigo-200 font-semibold">admin</code> &bull; Password / PIN: <code class="px-1.5 py-0.5 rounded bg-white border border-indigo-200 font-semibold">changeme</code></p>
+        <p class="text-[11px] text-indigo-600">You can change your username or password anytime under <strong>Security</strong> after signing in.</p>
+      </div>
+
+      <div id="auth-error" class="hidden rounded-xl bg-rose-50 border border-rose-200 p-3 text-xs font-medium text-rose-700"></div>
+
+      <form onsubmit="handleLogin(event)" class="space-y-4">
+        <div>
+          <label for="login-username" class="block text-xs font-semibold text-slate-700 mb-1">Username</label>
+          <input
+            id="login-username"
+            type="text"
+            autocomplete="username"
+            required
+            placeholder="admin"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none text-sm text-slate-900"
+          />
+        </div>
+        <div>
+          <label for="login-password" class="block text-xs font-semibold text-slate-700 mb-1">Password or PIN</label>
+          <input
+            id="login-password"
+            type="password"
+            autocomplete="current-password"
+            required
+            placeholder="••••"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none text-sm text-slate-900"
+          />
+        </div>
+        <button type="submit" class="w-full py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm transition cursor-pointer">
+          Unlock Dashboard
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Protected App Container -->
+  <div id="app-shell" class="hidden">
+
+    <!-- Top Navigation Header -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-sm shrink-0">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+          </div>
+          <div>
+            <h1 class="text-lg sm:text-xl font-bold text-slate-900 tracking-tight">Multi-Bank Debt & Payment Tracker</h1>
+            <p class="text-xs sm:text-sm text-slate-500 flex flex-wrap items-center gap-1.5">
+              <span>Signed in as <span id="active-user-badge" class="font-semibold text-indigo-600">admin</span></span>
+              <span>&bull; Reference Date: <span id="ref-date-label" class="font-medium text-slate-700">Dec 5, 2026</span></span>
+              <span id="cloud-sync-badge" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[11px] font-semibold">Local Browser Storage</span>
+            </p>
+          </div>
+        </div>
+
+        <!-- Primary Navigation Tabs + Action Buttons -->
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="inline-flex items-center rounded-xl bg-slate-100 p-1 border border-slate-200/80 mr-1">
+            <button type="button" id="nav-tab-dashboard" onclick="switchPage('dashboard')" class="px-3 py-1.5 rounded-lg bg-white text-slate-900 shadow-2xs text-xs sm:text-sm font-semibold transition cursor-pointer">
+              Dashboard
+            </button>
+            <button type="button" id="nav-tab-banks" onclick="switchPage('banks')" class="px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 text-xs sm:text-sm font-semibold transition cursor-pointer inline-flex items-center gap-1.5">
+              <svg class="w-4 h-4 text-indigo-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M8 14v3m4-3v3m4-3v3M3 21h18M3 10h18M3 7l9-4 9 4M4 10h16v11H4V10z" />
+              </svg>
+              My Banks (<span id="nav-bank-count">6</span>)
+            </button>
+          </div>
+          <button onclick="openAddModal()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition cursor-pointer">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+            </svg>
+            Quick Add
+          </button>
+          <button onclick="exportCSV()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 text-xs sm:text-sm font-medium transition cursor-pointer">
+            <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+            </svg>
+            CSV
+          </button>
+          <button onclick="exportJSON()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 text-xs sm:text-sm font-medium transition cursor-pointer" title="Download full JSON backup">
+            Export JSON
+          </button>
+          <label class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 text-xs sm:text-sm font-medium transition cursor-pointer" title="Restore from JSON backup">
+            <span>Import JSON</span>
+            <input type="file" accept=".json,application/json" onchange="importJSON(event)" class="hidden" />
+          </label>
+          <button onclick="openVersionHistoryModal()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white hover:bg-indigo-50 text-slate-700 hover:text-indigo-700 border border-slate-200 text-xs sm:text-sm font-medium transition cursor-pointer" title="View & restore database version history">
+            <svg class="w-4 h-4 text-indigo-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+            Versions
+          </button>
+          <button onclick="openSettingsModal()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 text-xs sm:text-sm font-medium transition cursor-pointer" title="Change Username or Password">
+            <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+            </svg>
+            Security
+          </button>
+          <button onclick="openResetModal()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white hover:bg-rose-50 text-slate-600 hover:text-rose-600 border border-slate-200 text-xs sm:text-sm font-medium transition cursor-pointer" title="Reset all accounts and payment logs to zero">
+            Reset
+          </button>
+          <button onclick="lockDashboard()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-semibold transition cursor-pointer" title="Lock Dashboard">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+            </svg>
+            Lock
+          </button>
+        </div>
+      </div>
+
+      <!-- Multi-Country & Prime Rate Controller Bar -->
+      <div class="bg-slate-50 border-t border-slate-200/80">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2 text-xs">
+          <div class="flex flex-wrap items-center gap-2.5">
+            <span class="px-2 py-0.5 rounded-md bg-indigo-100 text-indigo-800 font-bold uppercase tracking-wider text-[10px]">Multi-Country &amp; Rate Sync</span>
+            <div class="inline-flex items-center gap-1.5">
+              <label for="display-currency-select" class="text-slate-600 font-medium">View Totals In:</label>
+              <select id="display-currency-select" onchange="setDisplayCurrency(this.value)" class="px-2 py-1 rounded-lg border border-slate-300 bg-white font-bold text-slate-900 cursor-pointer">
+                <option value="CAD">🇨🇦 CAD ($)</option>
+                <option value="USD">🇺🇸 USD ($)</option>
+                <option value="INR">🇮🇳 INR (₹)</option>
+                <option value="GBP">🇬🇧 GBP (£)</option>
+                <option value="EUR">🇪🇺 EUR (€)</option>
+              </select>
+            </div>
+            <span class="text-slate-300 hidden sm:inline">|</span>
+            <span class="text-slate-600">Benchmark Prime Rate:</span>
+            <div class="inline-flex items-center rounded-lg border border-slate-300 bg-white overflow-hidden shadow-2xs">
+              <button type="button" onclick="adjustPrimeRate(-0.25)" class="px-2 py-1 hover:bg-slate-100 text-slate-700 font-bold border-r border-slate-200 cursor-pointer" title="Decrease Prime by 0.25%">-0.25%</button>
+              <div class="relative flex items-center">
+                <input
+                  id="prime-rate-input"
+                  type="number"
+                  step="0.05"
+                  min="0"
+                  max="25"
+                  value="4.70"
+                  onchange="setPrimeRate(this.value)"
+                  class="w-16 text-center py-1 font-extrabold text-slate-900 tabular-nums focus:outline-none"
+                />
+                <span class="pr-2 font-bold text-slate-500">%</span>
+              </div>
+              <button type="button" onclick="adjustPrimeRate(0.25)" class="px-2 py-1 hover:bg-slate-100 text-slate-700 font-bold border-l border-slate-200 cursor-pointer" title="Increase Prime by 0.25%">+0.25%</button>
+            </div>
+          </div>
+          <p id="prime-sync-summary" class="text-slate-500">
+            Variable LOCs automatically calculate as <strong>Prime + Personal Spread</strong> across your active country profiles.
+          </p>
+        </div>
+      </div>
+    </header>
+
+    <!-- PAGE 1: Main Dashboard View -->
+    <main id="page-dashboard" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6 sm:space-y-8">
+
+      <!-- KPI Summary Cards -->
+      <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Total Remaining Debt</span>
+            <span class="p-1.5 rounded-lg bg-indigo-50 text-indigo-600">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" />
+              </svg>
+            </span>
+          </div>
+          <p id="kpi-total-debt" class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-2 tabular-nums">$47,883.66</p>
+          <p id="kpi-account-count" class="text-xs text-slate-500 mt-1">Across 6 active Canadian accounts</p>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Monthly Interest Cost</span>
+            <span class="p-1.5 rounded-lg bg-amber-50 text-amber-600">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
+              </svg>
+            </span>
+          </div>
+          <p id="kpi-monthly-interest" class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-2 tabular-nums">$539.00</p>
+          <p id="kpi-blended-apr" class="text-xs text-slate-500 mt-1">13.51% weighted blended APR</p>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Unpaid Minimums Due</span>
+            <span class="p-1.5 rounded-lg bg-rose-50 text-rose-600">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+            </span>
+          </div>
+          <p id="kpi-unpaid-mins" class="text-2xl sm:text-3xl font-extrabold text-rose-600 mt-2 tabular-nums">$510.10</p>
+          <p id="kpi-unpaid-sub" class="text-xs text-slate-500 mt-1">5 accounts pending this cycle</p>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Next Upcoming Due Date</span>
+            <span class="p-1.5 rounded-lg bg-emerald-50 text-emerald-600">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+              </svg>
+            </span>
+          </div>
+          <p id="kpi-next-due-date" class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-2">Dec 20, 2026</p>
+          <p id="kpi-next-due-account" class="text-xs text-slate-500 mt-1 truncate">Scotia Visa Credit Card ($20.00 min)</p>
+        </div>
+      </section>
+
+      <!-- Credit Utilization & Interest Structure Overview Banner -->
+      <section class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs flex flex-col justify-between space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Total Credit Utilization</span>
+            <span id="util-badge" class="px-2 py-0.5 rounded-full text-xs font-bold bg-amber-50 text-amber-700 border border-amber-200">0% Used</span>
+          </div>
+          <div>
+            <div class="flex items-baseline justify-between">
+              <span id="util-used-total" class="text-xl font-extrabold text-slate-900 tabular-nums">$47,883.66</span>
+              <span id="util-limit-total" class="text-xs text-slate-500 tabular-nums">of $61,500.00 limit</span>
+            </div>
+            <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden mt-2">
+              <div id="util-progress-bar" class="h-full bg-indigo-600 rounded-full transition-all duration-300" style="width: 78%"></div>
+            </div>
+          </div>
+          <p class="text-[11px] text-slate-500">Keeping credit utilization below 30% helps boost your credit bureau score.</p>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs flex flex-col justify-between space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Minimum Payment Split (This Cycle)</span>
+            <span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700">Interest vs. Principal</span>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div class="p-2.5 rounded-xl bg-rose-50/70 border border-rose-100">
+              <span class="text-[11px] text-rose-700 block">Goes to Interest</span>
+              <span id="split-interest-amt" class="text-base font-extrabold text-rose-700 tabular-nums">$539.00</span>
+            </div>
+            <div class="p-2.5 rounded-xl bg-emerald-50/70 border border-emerald-100">
+              <span class="text-[11px] text-emerald-700 block">Reduces Principal</span>
+              <span id="split-principal-amt" class="text-base font-extrabold text-emerald-700 tabular-nums">$176.74</span>
+            </div>
+          </div>
+          <p class="text-[11px] text-slate-500">Lines of credit charge daily simple interest; credit cards compound after statement grace periods.</p>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs flex flex-col justify-between space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Available LOC Room (Transfer Opportunity)</span>
+            <span class="px-2 py-0.5 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">Save APR</span>
+          </div>
+          <div>
+            <p id="loc-room-total" class="text-xl font-extrabold text-emerald-700 tabular-nums">$10,162.72</p>
+            <p id="loc-room-detail" class="text-xs text-slate-600 mt-1">Available room across Scotia LOC &amp; RBC LOC to consolidate 21.99%–28.99% card balances.</p>
+          </div>
+          <button onclick="openTransferSimulator()" class="w-full py-2 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition cursor-pointer">
+            Simulate LOC Balance Transfer Savings
+          </button>
+        </div>
+      </section>
+
+      <!-- Bank Blind-Spot & Hidden Trap Solver (Problems Banks Don't Warn You About) -->
+      <section class="bg-white rounded-2xl border border-amber-200/90 p-5 sm:p-6 shadow-xs space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="px-2 py-0.5 rounded-md bg-amber-100 text-amber-800 text-[10px] font-bold uppercase tracking-wider">Hidden Bank Trap Detector</span>
+              <h2 class="text-base sm:text-lg font-bold text-slate-900">Before &amp; After Payoff Blind-Spots Solved</h2>
+            </div>
+            <p class="text-xs text-slate-500 mt-0.5">Automatically catches hidden bank quirks—like residual trailing interest after a full payoff, minimum-payment forever traps, and promo rate cliffs.</p>
+          </div>
+          <button type="button" onclick="openTrailingInterestModal()" class="px-3.5 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 text-xs font-semibold transition cursor-pointer self-start sm:self-auto">
+            Calculate Exact Payoff + Trailing Interest
+          </button>
+        </div>
+
+        <div id="blindspot-alerts-grid" class="grid grid-cols-1 md:grid-cols-3 gap-3">
+          <!-- Populated dynamically by renderBlindSpotAlerts() -->
+        </div>
+      </section>
+
+      <!-- Smart Avalanche Payment Allocator -->
+      <section class="bg-white rounded-2xl border border-indigo-200/80 shadow-xs overflow-hidden">
+        <div class="bg-gradient-to-r from-indigo-600 to-indigo-700 px-5 py-4 sm:px-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 text-white">
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="px-2 py-0.5 rounded-full bg-white/20 text-[11px] font-bold uppercase tracking-wider">Smart Allocator</span>
+              <h2 class="text-base sm:text-lg font-bold">Where Should You Invest Your Cash Today?</h2>
+            </div>
+            <p class="text-xs sm:text-sm text-indigo-100 mt-0.5">Covers all unpaid minimums first to prevent late fees, then routes 100% of surplus to your highest-APR debt (Avalanche).</p>
+          </div>
+          <div class="flex items-center gap-2 bg-white/10 p-1.5 rounded-xl border border-white/20 shrink-0">
+            <label for="available-cash-input" class="text-xs font-semibold pl-2 whitespace-nowrap">Available Cash:</label>
+            <div class="relative">
+              <span class="absolute inset-y-0 left-2.5 flex items-center text-slate-500 text-sm font-bold">$</span>
+              <input
+                id="available-cash-input"
+                type="number"
+                min="0"
+                step="10"
+                value="1500"
+                oninput="renderAllocator()"
+                class="w-32 pl-6 pr-2.5 py-1.5 rounded-lg bg-white text-slate-900 font-bold text-sm tabular-nums focus:outline-none focus:ring-2 focus:ring-amber-300"
+              />
+            </div>
+          </div>
+        </div>
+
+        <div id="allocator-body" class="p-5 sm:p-6 space-y-4">
+          <!-- Populated dynamically by renderAllocator() -->
+        </div>
+      </section>
+
+      <!-- Filter Bar & Account Cards Grid -->
+      <section class="space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div>
+            <h2 class="text-base sm:text-lg font-bold text-slate-900">Your Bank & Credit Accounts (Avalanche Order)</h2>
+            <p class="text-xs text-slate-500">Sorted automatically from highest APR to lowest APR. Click <strong>Log Payment</strong> whenever you pay a bill.</p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-1.5 bg-slate-200/70 p-1 rounded-xl self-start">
+            <button onclick="setFilter('all')" id="filter-all" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer bg-white text-slate-900 shadow-xs">All (6)</button>
+            <button onclick="setFilter('unpaid')" id="filter-unpaid" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer text-slate-600 hover:text-slate-900">Needs Payment</button>
+            <button onclick="setFilter('paid')" id="filter-paid" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer text-slate-600 hover:text-slate-900">Paid This Cycle</button>
+          </div>
+        </div>
+
+        <div id="accounts-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+          <!-- Account cards injected by renderAccounts() -->
+        </div>
+      </section>
+
+      <!-- Complete Payment History & Audit Logs -->
+      <section class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-xs space-y-4">
+        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+          <div>
+            <div class="flex items-center gap-2">
+              <h3 class="text-base sm:text-lg font-bold text-slate-900">Complete Payment History & Audit Logs</h3>
+              <span id="history-count-badge" class="px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 text-xs font-semibold">12 total logs</span>
+            </div>
+            <p class="text-xs text-slate-500 mt-0.5">Every payment logged across your banks with exact dates, amounts, remaining balances, and payment types.</p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <!-- Account Filter -->
+            <select id="history-account-filter" onchange="renderHistory()" class="px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-semibold text-slate-700 focus:border-indigo-500 outline-none cursor-pointer">
+              <option value="all">All Bank Accounts</option>
+            </select>
+
+            <!-- Search / Date Filter -->
+            <div class="relative">
+              <input
+                id="history-search-input"
+                type="text"
+                oninput="renderHistory()"
+                placeholder="Filter by date (2026-11) or note..."
+                class="w-56 sm:w-64 pl-3 pr-8 py-2 rounded-xl border border-slate-300 focus:border-indigo-500 outline-none text-xs text-slate-800"
+              />
+              <button onclick="clearHistoryFilters()" class="absolute inset-y-0 right-2 flex items-center text-slate-400 hover:text-slate-600 text-xs cursor-pointer" title="Clear filters">&times;</button>
+            </div>
+
+            <button onclick="openLogEntryModal()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition cursor-pointer">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+              </svg>
+              Add Past Log
+            </button>
+          </div>
+        </div>
+
+        <!-- Filtered Summary Strip -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-slate-50 rounded-xl p-3 border border-slate-200/70 text-xs">
+          <div class="flex items-center justify-between sm:justify-start sm:gap-2">
+            <span class="text-slate-500">Filtered Entries:</span>
+            <span id="history-filtered-count" class="font-bold text-slate-900">0</span>
+          </div>
+          <div class="flex items-center justify-between sm:justify-start sm:gap-2">
+            <span class="text-slate-500">Total Paid in View:</span>
+            <span id="history-filtered-sum" class="font-bold text-emerald-700 tabular-nums">$0.00</span>
+          </div>
+          <div class="flex items-center justify-between sm:justify-end sm:gap-2">
+            <span class="text-slate-500">Latest Payment Date:</span>
+            <span id="history-latest-date" class="font-bold text-slate-900">—</span>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="border-b border-slate-200 text-xs font-semibold uppercase tracking-wider text-slate-500">
+                <th class="py-2.5 pr-4">Payment Date</th>
+                <th class="py-2.5 px-4">Bank / Account</th>
+                <th class="py-2.5 px-4">Type</th>
+                <th class="py-2.5 px-4">Amount Paid</th>
+                <th class="py-2.5 px-4">Principal / Interest</th>
+                <th class="py-2.5 px-4">Balance After</th>
+                <th class="py-2.5 px-4">Notes</th>
+                <th class="py-2.5 pl-4 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="history-table-body" class="divide-y divide-slate-100 text-sm"></tbody>
+          </table>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- PAGE 2: Dedicated Bank & Account Setup Studio -->
+    <main id="page-banks" class="hidden max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6 sm:space-y-8">
+
+      <!-- Page Banner -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+          <span class="text-xs font-semibold uppercase tracking-wider text-indigo-600">Bank Directory &amp; Onboarding</span>
+          <h2 class="text-xl sm:text-2xl font-bold text-slate-900 mt-0.5">Add &amp; Manage Your Banks</h2>
+          <p class="text-xs sm:text-sm text-slate-500 mt-1">Select a country profile (Canada, USA, India, UK, Europe) and add local or cross-border bank accounts.</p>
+        </div>
+        <button type="button" onclick="switchPage('dashboard')" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-semibold transition cursor-pointer self-start sm:self-auto">
+          &larr; Back to Dashboard
+        </button>
+      </div>
+
+      <!-- Two-Column Layout: Add Bank Form + Active Bank Directory -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+        <!-- Left Column (5 cols): Dedicated Add New Bank Form -->
+        <section class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-xs space-y-4 self-start">
+          <div>
+            <h3 class="text-base sm:text-lg font-bold text-slate-900">Add a New Bank Account</h3>
+            <p class="text-xs text-slate-500 mt-0.5">Choose a country profile first to load local banks, currencies, and regional interest rules.</p>
+          </div>
+
+          <!-- Country Profile Selector -->
+          <div>
+            <span class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-2">1. Select Country / Banking Region</span>
+            <div class="grid grid-cols-3 sm:grid-cols-5 gap-1.5">
+              <button type="button" onclick="selectCountryProfile('CA')" id="country-btn-CA" class="px-2 py-2 rounded-xl border-2 border-indigo-600 bg-indigo-50/70 text-xs font-bold text-indigo-900 transition cursor-pointer text-center">🇨🇦 Canada</button>
+              <button type="button" onclick="selectCountryProfile('US')" id="country-btn-US" class="px-2 py-2 rounded-xl border border-slate-200 hover:border-indigo-300 text-xs font-semibold text-slate-700 transition cursor-pointer text-center">🇺🇸 USA</button>
+              <button type="button" onclick="selectCountryProfile('IN')" id="country-btn-IN" class="px-2 py-2 rounded-xl border border-slate-200 hover:border-indigo-300 text-xs font-semibold text-slate-700 transition cursor-pointer text-center">🇮🇳 India</button>
+              <button type="button" onclick="selectCountryProfile('UK')" id="country-btn-UK" class="px-2 py-2 rounded-xl border border-slate-200 hover:border-indigo-300 text-xs font-semibold text-slate-700 transition cursor-pointer text-center">🇬🇧 UK</button>
+              <button type="button" onclick="selectCountryProfile('EU')" id="country-btn-EU" class="px-2 py-2 rounded-xl border border-slate-200 hover:border-indigo-300 text-xs font-semibold text-slate-700 transition cursor-pointer text-center">🇪🇺 Europe</button>
+            </div>
+            <p id="country-rule-hint" class="text-[11px] text-slate-500 mt-1.5">Canada (CAD $): Big-6 Prime-linked LOCs + 21-day credit card grace periods.</p>
+          </div>
+
+          <!-- Dynamic Country Bank Quick-Preset Pills -->
+          <div>
+            <span class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-2">2. 1-Click Bank Presets</span>
+            <div id="country-bank-presets" class="flex flex-wrap gap-1.5"></div>
+          </div>
+
+          <form onsubmit="submitNewBankPageForm(event)" class="space-y-3.5 pt-1">
+            <input type="hidden" id="page-bank-country" value="CA" />
+            <input type="hidden" id="page-bank-currency" value="CAD" />
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label for="page-bank-inst" class="block text-xs font-semibold text-slate-700 mb-1">Bank / Institution</label>
+                <input id="page-bank-inst" type="text" required placeholder="e.g., BMO Bank of Montreal" class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:border-indigo-500 outline-none text-sm" />
+              </div>
+              <div>
+                <label for="page-bank-name" class="block text-xs font-semibold text-slate-700 mb-1">Account Nickname</label>
+                <input id="page-bank-name" type="text" required placeholder="e.g., BMO CashBack Mastercard" class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:border-indigo-500 outline-none text-sm" />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label for="page-bank-type" class="block text-xs font-semibold text-slate-700 mb-1">Account Category</label>
+                <select id="page-bank-type" onchange="onPageBankTypeChange()" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white focus:border-indigo-500 outline-none text-sm">
+                  <option value="Credit Card">Credit Card</option>
+                  <option value="Line of Credit">Line of Credit (LOC)</option>
+                  <option value="Installment Loan">Personal / Auto Loan</option>
+                </select>
+              </div>
+              <div>
+                <label for="page-bank-calc" class="block text-xs font-semibold text-slate-700 mb-1">Min Payment Charge Rule</label>
+                <select id="page-bank-calc" onchange="recalcPageBankMinimum()" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white focus:border-indigo-500 outline-none text-sm">
+                  <option value="cc_int_plus_pct">CC: Monthly Interest + 1%</option>
+                  <option value="cc_percent">CC: % of Balance ($10+ floor)</option>
+                  <option value="loc_interest_only">LOC: Interest-Only Monthly</option>
+                  <option value="loc_pct_balance">LOC: 2% of Balance Monthly</option>
+                  <option value="fixed_custom">Fixed Dollar Minimum</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label for="page-bank-balance" class="block text-xs font-semibold text-slate-700 mb-1">Current Balance</label>
+                <input id="page-bank-balance" type="number" step="0.01" min="0" required placeholder="0.00" oninput="recalcPageBankMinimum()" class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:border-indigo-500 outline-none text-sm tabular-nums" />
+              </div>
+              <div>
+                <label for="page-bank-limit" class="block text-xs font-semibold text-slate-700 mb-1">Credit Limit</label>
+                <input id="page-bank-limit" type="number" step="0.01" min="0" value="5000" class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:border-indigo-500 outline-none text-sm tabular-nums" />
+              </div>
+              <div>
+                <label for="page-bank-apr" class="block text-xs font-semibold text-slate-700 mb-1">Interest APR (%)</label>
+                <input id="page-bank-apr" type="number" step="0.01" min="0" max="99.99" value="19.99" required oninput="recalcPageBankMinimum()" class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:border-indigo-500 outline-none text-sm tabular-nums" />
+              </div>
+            </div>
+
+            <!-- Optional Prime Spread for LOC -->
+            <div id="page-bank-spread-row" class="hidden rounded-xl bg-purple-50/70 border border-purple-200 p-3 flex items-center justify-between gap-2 text-xs">
+              <span class="text-purple-900 font-medium">LOC Prime Spread (Prime <strong id="page-prime-val">4.70%</strong> + Spread):</span>
+              <input id="page-bank-spread" type="number" step="0.01" value="3.50" oninput="onPageBankSpreadInput()" class="w-24 px-2.5 py-1 rounded-lg border border-purple-300 bg-white font-bold text-slate-900 tabular-nums" />
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label for="page-bank-min" class="block text-xs font-semibold text-slate-700 mb-1">Min Due</label>
+                <input id="page-bank-min" type="number" step="0.01" min="0" value="25.00" required class="w-full px-3 py-2 rounded-xl border border-indigo-300 bg-indigo-50/40 font-bold text-sm tabular-nums" />
+              </div>
+              <div>
+                <label for="page-bank-last-date" class="block text-xs font-semibold text-slate-700 mb-1">Last Paid Date</label>
+                <input id="page-bank-last-date" type="date" value="2026-12-05" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs" />
+              </div>
+              <div>
+                <label for="page-bank-due" class="block text-xs font-semibold text-slate-700 mb-1">Next Due Date</label>
+                <input id="page-bank-due" type="date" value="2026-12-28" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs" />
+              </div>
+            </div>
+
+            <div>
+              <label for="page-bank-note" class="block text-xs font-semibold text-slate-700 mb-1">Notes / Promo Expiry / Cross-Border Info</label>
+              <input id="page-bank-note" type="text" placeholder="e.g., 0% balance transfer until June 2027" class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:border-indigo-500 outline-none text-sm" />
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label for="page-bank-promo-end" class="block text-xs font-semibold text-slate-700 mb-1">0% Promo Expiry Date (Optional)</label>
+                <input id="page-bank-promo-end" type="date" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs" />
+              </div>
+              <div>
+                <label for="page-bank-post-apr" class="block text-xs font-semibold text-slate-700 mb-1">Post-Promo APR (%)</label>
+                <input id="page-bank-post-apr" type="number" step="0.01" min="0" max="99.99" placeholder="e.g., 21.99" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs tabular-nums" />
+              </div>
+            </div>
+
+            <button type="submit" class="w-full py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm transition cursor-pointer">
+              + Add Bank Account to Tracker
+            </button>
+          </form>
+        </section>
+
+        <!-- Right Column (7 cols): Connected Banks & Accounts Directory -->
+        <section class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-xs space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+            <div>
+              <h3 class="text-base sm:text-lg font-bold text-slate-900">Your Configured Banks &amp; Accounts</h3>
+              <p class="text-xs text-slate-500">All institutions currently tracked in your Avalanche payoff and payment schedule.</p>
+            </div>
+            <span id="bank-directory-count" class="px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 text-xs font-bold self-start">6 Accounts</span>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="border-b border-slate-200 text-xs font-semibold uppercase tracking-wider text-slate-500">
+                  <th class="py-2.5 pr-3">Institution &amp; Account</th>
+                  <th class="py-2.5 px-3">Type</th>
+                  <th class="py-2.5 px-3">Balance / Limit</th>
+                  <th class="py-2.5 px-3">APR</th>
+                  <th class="py-2.5 px-3">Min Due</th>
+                  <th class="py-2.5 pl-3 text-right">Manage</th>
+                </tr>
+              </thead>
+              <tbody id="bank-directory-tbody" class="divide-y divide-slate-100 text-sm"></tbody>
+            </table>
+          </div>
+        </section>
+
+      </div>
+    </main>
+
+  </div><!-- End Protected App Container -->
+
+  <!-- Modal: Log New Payment -->
+  <div id="payment-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 max-w-md w-full p-6 shadow-xl space-y-4">
+      <div class="flex items-start justify-between">
+        <div>
+          <span class="text-xs font-semibold uppercase tracking-wider text-indigo-600">Record Payment</span>
+          <h3 id="pay-modal-title" class="text-lg font-bold text-slate-900 mt-0.5">Account Name</h3>
+          <p id="pay-modal-subtitle" class="text-xs text-slate-500 mt-0.5">Current Balance: $0.00</p>
+        </div>
+        <button onclick="closePaymentModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 cursor-pointer">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <form onsubmit="submitPayment(event)" class="space-y-4">
+        <input type="hidden" id="pay-account-id" />
+
+        <div>
+          <label for="pay-amount" class="block text-xs font-semibold text-slate-700 mb-1">Payment Amount</label>
+          <div class="relative">
+            <span class="absolute inset-y-0 left-3 flex items-center text-slate-400 font-bold">$</span>
+            <input id="pay-amount" type="number" step="0.01" min="0.01" required class="w-full pl-7 pr-3 py-2.5 rounded-xl border border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none font-bold text-slate-900 tabular-nums" />
+          </div>
+          <div class="flex gap-2 mt-2">
+            <button type="button" onclick="setQuickPay('min')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-medium text-slate-700 cursor-pointer">Pay Minimum</button>
+            <button type="button" onclick="setQuickPay('rec')" class="px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-xs font-medium text-indigo-700 cursor-pointer">Pay Recommended</button>
+            <button type="button" onclick="setQuickPay('full')" class="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-xs font-medium text-emerald-700 cursor-pointer">Pay Full Balance</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="pay-date" class="block text-xs font-semibold text-slate-700 mb-1">Payment Date</label>
+            <input id="pay-date" type="date" required class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:border-indigo-500 outline-none text-sm text-slate-900" />
+          </div>
+          <div class="flex items-end">
+            <label class="flex items-center gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200 w-full cursor-pointer">
+              <input id="pay-advance-due" type="checkbox" checked class="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500" />
+              <span class="text-xs font-medium text-slate-700">Advance due date +1 mo</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="pay-type" class="block text-xs font-semibold text-slate-700 mb-1">Payment Type</label>
+            <select id="pay-type" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white focus:border-indigo-500 outline-none text-sm text-slate-900">
+              <option value="Avalanche Extra">Avalanche Extra</option>
+              <option value="Minimum Payment">Minimum Payment</option>
+              <option value="Full Payoff">Full Payoff</option>
+            </select>
+          </div>
+          <div>
+            <label for="pay-note" class="block text-xs font-semibold text-slate-700 mb-1">Optional Note</label>
+            <input id="pay-note" type="text" placeholder="e.g., Interac e-Transfer" class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:border-indigo-500 outline-none text-sm text-slate-900" />
+          </div>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button type="button" onclick="closePaymentModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-sm font-medium text-slate-700 hover:bg-slate-50 cursor-pointer">Cancel</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-xs cursor-pointer">Save Payment</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Add / Edit Account (Expanded with Billing & Interest Rules) -->
+  <div id="account-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl border border-slate-200 max-w-xl w-full p-6 shadow-xl space-y-4 my-8">
+      <div class="flex items-start justify-between">
+        <div>
+          <span class="text-xs font-semibold uppercase tracking-wider text-indigo-600">Account &amp; Billing Rules</span>
+          <h3 id="acc-modal-title" class="text-lg font-bold text-slate-900 mt-0.5">Add New Loan / Credit Card</h3>
+          <p class="text-xs text-slate-500 mt-0.5">Customize how interest and minimum payments are calculated for this bank.</p>
+        </div>
+        <button onclick="closeAccountModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 cursor-pointer">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <form onsubmit="saveAccountForm(event)" class="space-y-3.5">
+        <input type="hidden" id="edit-acc-id" />
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div class="sm:col-span-2">
+            <label for="acc-name" class="block text-xs font-semibold text-slate-700 mb-1">Bank &amp; Account Name</label>
+            <input id="acc-name" type="text" required placeholder="e.g., BMO CashBack Mastercard" class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:border-indigo-500 outline-none text-sm" />
+          </div>
+          <div>
+            <label for="acc-type" class="block text-xs font-semibold text-slate-700 mb-1">Account Type</label>
+            <select id="acc-type" onchange="onAccountTypeChange()" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white focus:border-indigo-500 outline-none text-sm">
+              <option value="Credit Card">Credit Card</option>
+              <option value="Line of Credit">Line of Credit (LOC)</option>
+              <option value="Installment Loan">Personal / Auto Loan</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label for="acc-balance" class="block text-xs font-semibold text-slate-700 mb-1">Current Balance</label>
+            <input id="acc-balance" type="number" step="0.01" min="0" required oninput="recalcModalMinimum()" class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:border-indigo-500 outline-none text-sm tabular-nums" />
+          </div>
+          <div>
+            <label for="acc-limit" class="block text-xs font-semibold text-slate-700 mb-1">Credit Limit</label>
+            <input id="acc-limit" type="number" step="0.01" min="0" placeholder="0 = N/A" class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:border-indigo-500 outline-none text-sm tabular-nums" />
+          </div>
+          <div>
+            <label for="acc-apr" id="acc-apr-label" class="block text-xs font-semibold text-slate-700 mb-1">Annual Rate / APR (%)</label>
+            <input id="acc-apr" type="number" step="0.01" min="0" max="99.99" required oninput="onAprOrSpreadInput()" class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:border-indigo-500 outline-none text-sm tabular-nums" />
+          </div>
+        </div>
+
+        <!-- Variable Prime + Personal Spread Box (for Lines of Credit) -->
+        <div id="prime-spread-box" class="hidden rounded-xl bg-purple-50/70 border border-purple-200 p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+          <div>
+            <span class="font-bold text-purple-900 block">Variable Line of Credit Formula (Prime + Spread)</span>
+            <span class="text-purple-700">Current Prime: <strong id="modal-prime-display">4.70%</strong> &bull; Effective Rate: <strong id="modal-effective-apr-display">8.19%</strong></span>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <label for="acc-prime-spread" class="font-semibold text-purple-900">Your Spread (+%):</label>
+            <input id="acc-prime-spread" type="number" step="0.01" min="-5" max="30" value="3.49" oninput="onSpreadChange()" class="w-24 px-2.5 py-1.5 rounded-lg border border-purple-300 bg-white font-bold text-slate-900 tabular-nums" />
+          </div>
+        </div>
+
+        <!-- How Minimum Payment & Interest Are Charged -->
+        <div class="rounded-xl bg-slate-50 border border-slate-200/90 p-3.5 space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-slate-800">How Minimum Payment &amp; Interest Are Charged</span>
+            <span id="acc-rate-type-badge" class="text-[11px] font-semibold px-2 py-0.5 rounded bg-indigo-50 text-indigo-700">Daily Simple Interest</span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label for="acc-calc-method" class="block text-[11px] font-semibold text-slate-600 mb-1">Charge / Minimum Formula</label>
+              <select id="acc-calc-method" onchange="recalcModalMinimum()" class="w-full px-2.5 py-2 rounded-lg border border-slate-300 bg-white text-xs text-slate-900">
+                <option value="cc_percent">CC: % of Balance (or $10 floor)</option>
+                <option value="cc_int_plus_pct">CC: Monthly Interest + 1%</option>
+                <option value="loc_interest_only">LOC: Interest-Only Monthly</option>
+                <option value="loc_pct_balance">LOC: % of Balance (e.g. 2–3%)</option>
+                <option value="fixed_custom">Fixed Dollar Amount</option>
+              </select>
+            </div>
+            <div>
+              <label for="acc-min-pct" class="block text-[11px] font-semibold text-slate-600 mb-1">Min Payment Rate (%)</label>
+              <input id="acc-min-pct" type="number" step="0.1" min="0" max="100" value="3.0" oninput="recalcModalMinimum()" class="w-full px-2.5 py-2 rounded-lg border border-slate-300 bg-white text-xs tabular-nums" />
+            </div>
+            <div>
+              <label for="acc-min-due" class="block text-[11px] font-semibold text-slate-600 mb-1">Calculated Min Due</label>
+              <input id="acc-min-due" type="number" step="0.01" min="0" required class="w-full px-2.5 py-2 rounded-lg border border-indigo-300 bg-indigo-50/40 font-bold text-xs text-slate-900 tabular-nums" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label for="acc-interest-basis" class="block text-[11px] font-semibold text-slate-600 mb-1">Interest Compounding</label>
+              <select id="acc-interest-basis" class="w-full px-2.5 py-2 rounded-lg border border-slate-300 bg-white text-xs text-slate-900">
+                <option value="Daily (365-day)">Daily Simple (365-day)</option>
+                <option value="Monthly Statement">Monthly Statement Cycle</option>
+                <option value="Variable Prime">Variable (Prime + Margin)</option>
+              </select>
+            </div>
+            <div>
+              <label for="acc-monthly-fee" class="block text-[11px] font-semibold text-slate-600 mb-1">Monthly / Annual Fee (/mo)</label>
+              <input id="acc-monthly-fee" type="number" step="0.01" min="0" value="0" class="w-full px-2.5 py-2 rounded-lg border border-slate-300 bg-white text-xs tabular-nums" />
+            </div>
+            <div>
+              <label for="acc-autopay" class="block text-[11px] font-semibold text-slate-600 mb-1">Auto-Pay Status</label>
+              <select id="acc-autopay" class="w-full px-2.5 py-2 rounded-lg border border-slate-300 bg-white text-xs text-slate-900">
+                <option value="Manual Payment">Manual Payment</option>
+                <option value="Auto-Pay Minimum">Auto-Pay Minimum</option>
+                <option value="Auto-Pay Fixed">Auto-Pay Fixed Amount</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div>
+            <label for="acc-last-amount" class="block text-xs font-semibold text-slate-700 mb-1">Last Paid</label>
+            <input id="acc-last-amount" type="number" step="0.01" min="0" value="0" required class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:border-indigo-500 outline-none text-sm tabular-nums" />
+          </div>
+          <div>
+            <label for="acc-last-date" class="block text-xs font-semibold text-slate-700 mb-1">Last Paid Date</label>
+            <input id="acc-last-date" type="date" required class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:border-indigo-500 outline-none text-sm" />
+          </div>
+          <div>
+            <label for="acc-statement-day" class="block text-xs font-semibold text-slate-700 mb-1">Statement Day</label>
+            <input id="acc-statement-day" type="number" min="1" max="31" value="1" class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:border-indigo-500 outline-none text-sm tabular-nums" />
+          </div>
+          <div>
+            <label for="acc-next-due" class="block text-xs font-semibold text-slate-700 mb-1">Next Due Date</label>
+            <input id="acc-next-due" type="date" required class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:border-indigo-500 outline-none text-sm" />
+          </div>
+        </div>
+
+        <div>
+          <label for="acc-note" class="block text-xs font-semibold text-slate-700 mb-1">Note / Promo / Prime Margin Details</label>
+          <input id="acc-note" type="text" placeholder="e.g., Prime + 3.25%, 21-day grace period on new purchases" class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:border-indigo-500 outline-none text-sm" />
+        </div>
+
+        <div class="flex items-center justify-between pt-2">
+          <button type="button" id="delete-acc-btn" onclick="deleteCurrentAccount()" class="hidden px-3 py-2 rounded-xl text-rose-600 hover:bg-rose-50 text-xs font-semibold cursor-pointer">Delete Account</button>
+          <div class="flex items-center gap-2 ml-auto">
+            <button type="button" onclick="closeAccountModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-sm font-medium text-slate-700 hover:bg-slate-50 cursor-pointer">Cancel</button>
+            <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold cursor-pointer">Save Account</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: LOC Balance Transfer & Interest Savings Simulator -->
+  <div id="transfer-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 max-w-lg w-full p-6 shadow-xl space-y-4">
+      <div class="flex items-start justify-between">
+        <div>
+          <span class="text-xs font-semibold uppercase tracking-wider text-emerald-600">Interest Arbitrage Tool</span>
+          <h3 class="text-lg font-bold text-slate-900 mt-0.5">LOC Balance Transfer Savings Simulator</h3>
+          <p class="text-xs text-slate-500 mt-0.5">See how much interest you save by moving high-APR credit card debt onto your lower-APR Line of Credit.</p>
+        </div>
+        <button onclick="closeTransferSimulator()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 cursor-pointer">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <label for="sim-from-acc" class="block text-xs font-semibold text-slate-700 mb-1">Move Debt From (High APR)</label>
+          <select id="sim-from-acc" onchange="updateTransferSim()" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-semibold"></select>
+        </div>
+        <div>
+          <label for="sim-to-acc" class="block text-xs font-semibold text-slate-700 mb-1">Move Debt To (Lower APR LOC)</label>
+          <select id="sim-to-acc" onchange="updateTransferSim()" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-semibold"></select>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <label for="sim-amount" class="block text-xs font-semibold text-slate-700 mb-1">Transfer Amount ($)</label>
+          <input id="sim-amount" type="number" step="10" min="0" oninput="updateTransferSim()" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-bold tabular-nums" />
+        </div>
+        <div>
+          <label for="sim-fee-pct" class="block text-xs font-semibold text-slate-700 mb-1">Transfer Fee % (0% for standard LOC)</label>
+          <input id="sim-fee-pct" type="number" step="0.1" min="0" max="10" value="0" oninput="updateTransferSim()" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-bold tabular-nums" />
+        </div>
+      </div>
+
+      <div id="sim-result-box" class="rounded-2xl bg-emerald-50 border border-emerald-200 p-4 space-y-2 text-xs"></div>
+
+      <div class="flex justify-end gap-2 pt-1">
+        <button onclick="closeTransferSimulator()" class="px-4 py-2 rounded-xl border border-slate-200 text-sm font-medium text-slate-700 hover:bg-slate-50 cursor-pointer">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Residual Trailing Interest & Exact Payoff Calculator -->
+  <div id="trailing-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 max-w-lg w-full p-6 shadow-xl space-y-4">
+      <div class="flex items-start justify-between">
+        <div>
+          <span class="text-xs font-semibold uppercase tracking-wider text-amber-600">Before &amp; After Payoff Protection</span>
+          <h3 class="text-lg font-bold text-slate-900 mt-0.5">Residual Trailing Interest Calculator</h3>
+          <p class="text-xs text-slate-500 mt-0.5">When you pay off a revolving credit card in full, banks still charge daily interest accrued between your statement date and the day your payment clears—often causing a surprise bill next month.</p>
+        </div>
+        <button onclick="closeTrailingInterestModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 cursor-pointer">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <label for="trail-acc-select" class="block text-xs font-semibold text-slate-700 mb-1">Select Account to Pay Off</label>
+          <select id="trail-acc-select" onchange="updateTrailingCalc()" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-semibold"></select>
+        </div>
+        <div>
+          <label for="trail-days-input" class="block text-xs font-semibold text-slate-700 mb-1">Days Since Last Statement + Clearing</label>
+          <input id="trail-days-input" type="number" min="1" max="60" value="18" oninput="updateTrailingCalc()" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-bold tabular-nums" />
+        </div>
+      </div>
+
+      <div id="trail-result-box" class="rounded-2xl bg-amber-50 border border-amber-200 p-4 space-y-2 text-xs"></div>
+
+      <div class="flex justify-end gap-2 pt-1">
+        <button onclick="closeTrailingInterestModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-sm font-medium text-slate-700 hover:bg-slate-50 cursor-pointer">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Reset Confirmation -->
+  <div id="reset-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 max-w-md w-full p-6 shadow-xl space-y-4">
+      <div class="flex items-start gap-3">
+        <div class="w-10 h-10 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center shrink-0">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+          </svg>
+        </div>
+        <div>
+          <h3 class="text-base font-bold text-slate-900">Reset All Data to Zero?</h3>
+          <p class="text-xs text-slate-500 mt-1">This will clear all accounts and payment logs and reset everything to zero.</p>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button onclick="closeResetModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-sm font-medium text-slate-700 hover:bg-slate-50 cursor-pointer">Cancel</button>
+        <button onclick="confirmResetData()" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold cursor-pointer">Yes, Reset Data</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Security Settings (Change Username & Password/PIN) -->
+  <div id="settings-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 max-w-md w-full p-6 shadow-xl space-y-4">
+      <div class="flex items-start justify-between">
+        <div>
+          <span class="text-xs font-semibold uppercase tracking-wider text-indigo-600">Account Security</span>
+          <h3 class="text-lg font-bold text-slate-900 mt-0.5">Change Login Credentials</h3>
+          <p class="text-xs text-slate-500 mt-0.5">Set a custom username and password/PIN stored locally in your browser.</p>
+        </div>
+        <button onclick="closeSettingsModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 cursor-pointer">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div id="settings-error" class="hidden rounded-xl bg-rose-50 border border-rose-200 p-3 text-xs font-medium text-rose-700"></div>
+
+      <form onsubmit="saveCredentials(event)" class="space-y-3.5">
+        <div>
+          <label for="set-username" class="block text-xs font-semibold text-slate-700 mb-1">Username</label>
+          <input id="set-username" type="text" required class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:border-indigo-500 outline-none text-sm" />
+        </div>
+        <div>
+          <label for="set-password" class="block text-xs font-semibold text-slate-700 mb-1">New Password or PIN (min 4 chars)</label>
+          <input id="set-password" type="password" required minlength="4" class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:border-indigo-500 outline-none text-sm" />
+        </div>
+        <div>
+          <label for="set-password-confirm" class="block text-xs font-semibold text-slate-700 mb-1">Confirm New Password or PIN</label>
+          <input id="set-password-confirm" type="password" required minlength="4" class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:border-indigo-500 outline-none text-sm" />
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeSettingsModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-sm font-medium text-slate-700 hover:bg-slate-50 cursor-pointer">Cancel</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold cursor-pointer">Update Login</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Database Version History -->
+  <div id="version-history-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 max-w-2xl w-full p-6 shadow-xl space-y-4 max-h-[85vh] flex flex-col">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <span class="text-xs font-semibold uppercase tracking-wider text-indigo-600">Cloudflare D1 Versioning</span>
+          <h3 class="text-lg font-bold text-slate-900 mt-0.5">Database Version History</h3>
+          <p class="text-xs text-slate-500 mt-0.5">Every JSON import, restore, and periodic sync is versioned in Cloudflare D1. Restore any previous snapshot below.</p>
+        </div>
+        <button onclick="closeVersionHistoryModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 cursor-pointer">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="flex items-center justify-between gap-2 pb-2 border-b border-slate-100">
+        <span id="version-history-status" class="text-xs text-slate-500">Loading versions...</span>
+        <button onclick="createManualSnapshot()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition cursor-pointer">
+          + Save Snapshot Now
+        </button>
+      </div>
+
+      <div id="version-history-list" class="overflow-y-auto space-y-2 pr-1 flex-1 min-h-[180px]"></div>
+
+      <div class="flex justify-end pt-2 border-t border-slate-100">
+        <button type="button" onclick="closeVersionHistoryModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-sm font-medium text-slate-700 hover:bg-slate-50 cursor-pointer">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Add / Edit Historical Payment Log Entry -->
+  <div id="log-entry-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 max-w-md w-full p-6 shadow-xl space-y-4">
+      <div class="flex items-start justify-between">
+        <div>
+          <span class="text-xs font-semibold uppercase tracking-wider text-indigo-600">Audit Log Entry</span>
+          <h3 id="log-modal-title" class="text-lg font-bold text-slate-900 mt-0.5">Add Payment Log</h3>
+        </div>
+        <button onclick="closeLogEntryModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 cursor-pointer">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <form onsubmit="saveLogEntry(event)" class="space-y-3.5">
+        <input type="hidden" id="edit-log-id" />
+        <div>
+          <label for="log-account-select" class="block text-xs font-semibold text-slate-700 mb-1">Bank / Account</label>
+          <select id="log-account-select" required class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white focus:border-indigo-500 outline-none text-sm"></select>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="log-date" class="block text-xs font-semibold text-slate-700 mb-1">Payment Date</label>
+            <input id="log-date" type="date" required class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:border-indigo-500 outline-none text-sm" />
+          </div>
+          <div>
+            <label for="log-amount" class="block text-xs font-semibold text-slate-700 mb-1">Amount Paid ($)</label>
+            <input id="log-amount" type="number" step="0.01" min="0.01" required class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:border-indigo-500 outline-none text-sm tabular-nums" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="log-type" class="block text-xs font-semibold text-slate-700 mb-1">Payment Type</label>
+            <select id="log-type" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white focus:border-indigo-500 outline-none text-sm">
+              <option value="Avalanche Extra">Avalanche Extra</option>
+              <option value="Minimum Payment">Minimum Payment</option>
+              <option value="Full Payoff">Full Payoff</option>
+            </select>
+          </div>
+          <div>
+            <label for="log-remaining" class="block text-xs font-semibold text-slate-700 mb-1">Balance After ($)</label>
+            <input id="log-remaining" type="number" step="0.01" min="0" required class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:border-indigo-500 outline-none text-sm tabular-nums" />
+          </div>
+        </div>
+        <div>
+          <label for="log-note" class="block text-xs font-semibold text-slate-700 mb-1">Note</label>
+          <input id="log-note" type="text" placeholder="e.g., Scheduled auto-debit" class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:border-indigo-500 outline-none text-sm" />
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeLogEntryModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-sm font-medium text-slate-700 hover:bg-slate-50 cursor-pointer">Cancel</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold cursor-pointer">Save Log</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'canadian_multi_bank_debt_tracker_v2';
+    const HISTORY_KEY = 'canadian_multi_bank_payment_history_v2';
+    const AUTH_CREDS_KEY = 'canadian_debt_tracker_creds_v1';
+    const AUTH_SESSION_KEY = 'canadian_debt_tracker_unlocked_v1';
+    const PRIME_RATE_KEY = 'canadian_bank_prime_rate_v1';
+    const DISPLAY_CURRENCY_KEY = 'multi_bank_display_currency_v1';
+    const REFERENCE_DATE = '2026-12-05';
+    const DEFAULT_PRIME_RATE = 4.70;
+    const DEFAULT_CREDENTIALS = { username: 'admin', password: 'changeme', isCustomized: false };
+
+    // Multi-Country Profiles, FX Conversion Rates (to CAD base), and Regional Bank Presets
+    const COUNTRY_PROFILES = {
+      CA: {
+        code: 'CA',
+        name: 'Canada',
+        flag: '🇨🇦',
+        currency: 'CAD',
+        symbol: '$',
+        hint: 'Canada (CAD $): Big-6 Prime-linked LOCs + 21-day credit card grace periods.',
+        defaultCcApr: 20.99,
+        defaultLocSpread: 3.49,
+        banks: [
+          { inst: 'RBC Royal Bank', short: 'RBC' },
+          { inst: 'Scotiabank', short: 'Scotia' },
+          { inst: 'TD Canada Trust', short: 'TD' },
+          { inst: 'CIBC', short: 'CIBC' },
+          { inst: 'BMO Bank of Montreal', short: 'BMO' },
+          { inst: 'Neo Financial', short: 'Neo' },
+          { inst: 'Tangerine', short: 'Tangerine' },
+          { inst: 'National Bank', short: 'NBC' }
+        ]
+      },
+      US: {
+        code: 'US',
+        name: 'USA',
+        flag: '🇺🇸',
+        currency: 'USD',
+        symbol: '$',
+        hint: 'USA (USD $): US Prime-linked HELOC/LOCs + 25-day statement grace periods & 0% APR intro cards.',
+        defaultCcApr: 24.99,
+        defaultLocSpread: 2.50,
+        banks: [
+          { inst: 'Chase Bank', short: 'Chase' },
+          { inst: 'Bank of America', short: 'BofA' },
+          { inst: 'Wells Fargo', short: 'Wells Fargo' },
+          { inst: 'Citibank', short: 'Citi' },
+          { inst: 'Capital One', short: 'Capital One' },
+          { inst: 'American Express US', short: 'Amex' },
+          { inst: 'Discover', short: 'Discover' },
+          { inst: 'SoFi', short: 'SoFi' }
+        ]
+      },
+      IN: {
+        code: 'IN',
+        name: 'India',
+        flag: '🇮🇳',
+        currency: 'INR',
+        symbol: '₹',
+        hint: 'India (INR ₹): RBI Repo-linked Overdrafts/Personal Loans + 5% Minimum Amount Due (MAD) & 18% GST on interest.',
+        defaultCcApr: 42.00,
+        defaultLocSpread: 5.50,
+        banks: [
+          { inst: 'HDFC Bank', short: 'HDFC' },
+          { inst: 'ICICI Bank', short: 'ICICI' },
+          { inst: 'State Bank of India', short: 'SBI' },
+          { inst: 'Axis Bank', short: 'Axis' },
+          { inst: 'Kotak Mahindra Bank', short: 'Kotak' },
+          { inst: 'IDFC FIRST Bank', short: 'IDFC' },
+          { inst: 'IndusInd Bank', short: 'IndusInd' },
+          { inst: 'Bajaj Finserv', short: 'Bajaj' }
+        ]
+      },
+      UK: {
+        code: 'UK',
+        name: 'United Kingdom',
+        flag: '🇬🇧',
+        currency: 'GBP',
+        symbol: '£',
+        hint: 'UK (GBP £): BoE Base-linked Overdrafts + 0% Balance Transfer cards (watch 2.9%–3.5% transfer fees).',
+        defaultCcApr: 24.90,
+        defaultLocSpread: 4.00,
+        banks: [
+          { inst: 'Barclays UK', short: 'Barclays' },
+          { inst: 'HSBC UK', short: 'HSBC' },
+          { inst: 'Lloyds Bank', short: 'Lloyds' },
+          { inst: 'NatWest', short: 'NatWest' },
+          { inst: 'Monzo', short: 'Monzo' },
+          { inst: 'Starling Bank', short: 'Starling' }
+        ]
+      },
+      EU: {
+        code: 'EU',
+        name: 'Eurozone',
+        flag: '🇪🇺',
+        currency: 'EUR',
+        symbol: '€',
+        hint: 'Europe (EUR €): Euribor-linked credit lines & SEPA direct-debit installment plans.',
+        defaultCcApr: 18.50,
+        defaultLocSpread: 3.75,
+        banks: [
+          { inst: 'Deutsche Bank', short: 'Deutsche' },
+          { inst: 'BNP Paribas', short: 'BNP' },
+          { inst: 'ING', short: 'ING' },
+          { inst: 'Santander', short: 'Santander' },
+          { inst: 'N26', short: 'N26' },
+          { inst: 'Revolut', short: 'Revolut' }
+        ]
+      }
+    };
+
+    // Approximate FX rates relative to 1 CAD so multi-currency portfolios aggregate cleanly
+    const FX_TO_CAD = {
+      CAD: 1.00,
+      USD: 1.39,
+      INR: 0.0165,
+      GBP: 1.76,
+      EUR: 1.48
+    };
+
+    let displayCurrency = 'CAD';
+    let selectedCountryCode = 'CA';
+    let cloudSyncEnabled = false;
+
+    // Empty default accounts (real user data is stored in Cloudflare D1)
+    const DEFAULT_ACCOUNTS = [];
+
+    // Empty default payment history (real user logs are stored in Cloudflare D1)
+    const DEFAULT_PAYMENT_HISTORY = [];
+
+    let accounts = [];
+    let paymentHistory = [];
+    let credentials = { ...DEFAULT_CREDENTIALS };
+    let currentPrimeRate = DEFAULT_PRIME_RATE;
+    let currentFilter = 'all';
+    let currentPage = 'dashboard';
+    let latestRecommendations = {};
+
+    // Core Storage, Cloudflare D1 Sync, Sort, and Toast Helpers
+    function updateCloudSyncBadge(isCloud) {
+      cloudSyncEnabled = !!isCloud;
+      const badge = document.getElementById('cloud-sync-badge');
+      if (!badge) return;
+      if (cloudSyncEnabled) {
+        badge.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-semibold';
+        badge.textContent = 'Cloudflare D1 Synced';
+      } else {
+        badge.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[11px] font-semibold';
+        badge.textContent = 'Local Browser Storage';
+      }
+    }
+
+    function loadState() {
+      try {
+        const savedAcc = localStorage.getItem(STORAGE_KEY);
+        const savedHist = localStorage.getItem(HISTORY_KEY);
+        accounts = savedAcc ? JSON.parse(savedAcc) : JSON.parse(JSON.stringify(DEFAULT_ACCOUNTS));
+        paymentHistory = savedHist ? JSON.parse(savedHist) : JSON.parse(JSON.stringify(DEFAULT_PAYMENT_HISTORY));
+      } catch (e) {
+        accounts = JSON.parse(JSON.stringify(DEFAULT_ACCOUNTS));
+        paymentHistory = JSON.parse(JSON.stringify(DEFAULT_PAYMENT_HISTORY));
+      }
+    }
+
+    async function hydrateFromCloudflareD1() {
+      if (window.location.protocol === 'file:') return;
+      try {
+        const res = await fetch('/api/state', { headers: { 'Accept': 'application/json' } });
+        if (!res.ok) return;
+        const data = await res.json();
+        updateCloudSyncBadge(true);
+        if (data && Array.isArray(data.accounts) && data.accounts.length > 0) {
+          accounts = data.accounts;
+          paymentHistory = Array.isArray(data.paymentHistory) ? data.paymentHistory : paymentHistory;
+          if (typeof data.primeRate === 'number') {
+            currentPrimeRate = data.primeRate;
+            localStorage.setItem(PRIME_RATE_KEY, String(currentPrimeRate));
+            const primeInput = document.getElementById('prime-rate-input');
+            if (primeInput) primeInput.value = currentPrimeRate.toFixed(2);
+          }
+          if (data.displayCurrency && FX_TO_CAD[data.displayCurrency]) {
+            displayCurrency = data.displayCurrency;
+            localStorage.setItem(DISPLAY_CURRENCY_KEY, displayCurrency);
+            const currSel = document.getElementById('display-currency-select');
+            if (currSel) currSel.value = displayCurrency;
+          }
+          if (data.credentials && data.credentials.username && data.credentials.password) {
+            credentials = { ...DEFAULT_CREDENTIALS, ...data.credentials };
+            localStorage.setItem(AUTH_CREDS_KEY, JSON.stringify(credentials));
+            loadCredentials();
+          }
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(accounts));
+          localStorage.setItem(HISTORY_KEY, JSON.stringify(paymentHistory));
+          refreshAll();
+        } else {
+          // Seed D1 with initial state if empty
+          syncToCloudflareD1();
+        }
+      } catch (err) {
+        updateCloudSyncBadge(false);
+      }
+    }
+
+    async function syncToCloudflareD1(options = {}) {
+      if (window.location.protocol === 'file:') {
+        return { ok: false, error: 'Running from local file://' };
+      }
+      try {
+        const res = await fetch('/api/state', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            accounts,
+            paymentHistory,
+            primeRate: currentPrimeRate,
+            displayCurrency,
+            credentials,
+            source: options.source || 'auto-sync',
+            versionNote: options.versionNote || '',
+            updatedAt: new Date().toISOString()
+          })
+        });
+        const contentType = res.headers.get('content-type') || '';
+        if (!res.ok || !contentType.includes('application/json')) {
+          updateCloudSyncBadge(false);
+          return { ok: false, error: `HTTP ${res.status}` };
+        }
+        const result = await res.json();
+        updateCloudSyncBadge(true);
+        return { ok: true, ...result };
+      } catch (err) {
+        updateCloudSyncBadge(false);
+        return { ok: false, error: err.message || 'Network error' };
+      }
+    }
+
+    function saveState(options = {}) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(accounts));
+      localStorage.setItem(HISTORY_KEY, JSON.stringify(paymentHistory));
+      return syncToCloudflareD1(options);
+    }
+
+    function getSortedAccounts() {
+      return [...accounts].sort((a, b) => {
+        if ((b.apr || 0) !== (a.apr || 0)) return (b.apr || 0) - (a.apr || 0);
+        return (a.balance || 0) - (b.balance || 0);
+      });
+    }
+
+    function showToast(message, variant = 'success') {
+      const container = document.getElementById('toast-container');
+      if (!container) return;
+      const toast = document.createElement('div');
+      const styleClass = variant === 'warn'
+        ? 'bg-amber-900 text-amber-50 border-amber-700'
+        : 'bg-slate-900 text-white border-slate-700';
+      toast.className = `pointer-events-auto px-4 py-2.5 rounded-xl border shadow-lg text-xs font-semibold transition-all duration-300 ${styleClass}`;
+      toast.textContent = message;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        setTimeout(() => toast.remove(), 300);
+      }, 2800);
+    }
+
+    // Multi-Country & Currency Conversion Helpers
+    function convertAmount(amount, fromCurrency = 'CAD', toCurrency = displayCurrency) {
+      const val = Number(amount) || 0;
+      const fromRate = FX_TO_CAD[fromCurrency] || 1.0;
+      const toRate = FX_TO_CAD[toCurrency] || 1.0;
+      if (fromCurrency === toCurrency) return val;
+      const inCad = val * fromRate;
+      return inCad / toRate;
+    }
+
+    function formatNativeCurrency(val, currencyCode = 'CAD') {
+      const locale = currencyCode === 'INR' ? 'en-IN' : currencyCode === 'GBP' ? 'en-GB' : currencyCode === 'EUR' ? 'de-DE' : currencyCode === 'USD' ? 'en-US' : 'en-CA';
+      try {
+        return new Intl.NumberFormat(locale, {
+          style: 'currency',
+          currency: currencyCode,
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2
+        }).format(Number(val) || 0);
+      } catch (e) {
+        return `${currencyCode} ${(Number(val) || 0).toFixed(2)}`;
+      }
+    }
+
+    function setDisplayCurrency(curr) {
+      displayCurrency = FX_TO_CAD[curr] ? curr : 'CAD';
+      localStorage.setItem(DISPLAY_CURRENCY_KEY, displayCurrency);
+      saveState();
+      refreshAll();
+      showToast(`Converted portfolio totals to ${displayCurrency}`);
+    }
+
+    function selectCountryProfile(code) {
+      selectedCountryCode = COUNTRY_PROFILES[code] ? code : 'CA';
+      const profile = COUNTRY_PROFILES[selectedCountryCode];
+      document.getElementById('page-bank-country').value = profile.code;
+      document.getElementById('page-bank-currency').value = profile.currency;
+      document.getElementById('country-rule-hint').textContent = profile.hint;
+
+      Object.keys(COUNTRY_PROFILES).forEach(k => {
+        const btn = document.getElementById(`country-btn-${k}`);
+        if (!btn) return;
+        btn.className = k === selectedCountryCode
+          ? 'px-2 py-2 rounded-xl border-2 border-indigo-600 bg-indigo-50/70 text-xs font-bold text-indigo-900 transition cursor-pointer text-center'
+          : 'px-2 py-2 rounded-xl border border-slate-200 hover:border-indigo-300 text-xs font-semibold text-slate-700 transition cursor-pointer text-center';
+      });
+
+      const presetsWrap = document.getElementById('country-bank-presets');
+      if (presetsWrap) {
+        presetsWrap.innerHTML = profile.banks.map(b =>
+          `<button type="button" onclick="applyBankPreset('${b.inst.replace(/'/g, "\\'")}', '${b.short.replace(/'/g, "\\'")}')" class="px-2.5 py-1.5 rounded-lg border border-slate-200 hover:border-indigo-400 hover:bg-indigo-50/60 text-xs font-semibold text-slate-700 transition cursor-pointer">${profile.flag} ${b.short}</button>`
+        ).join('');
+      }
+
+      const aprEl = document.getElementById('page-bank-apr');
+      if (aprEl && document.getElementById('page-bank-type').value === 'Credit Card') {
+        aprEl.value = profile.defaultCcApr.toFixed(2);
+        recalcPageBankMinimum();
+      }
+    }
+
+    // Page Navigation Switcher (Dashboard <-> My Banks Studio)
+    function switchPage(pageName) {
+      currentPage = pageName;
+      const dashPage = document.getElementById('page-dashboard');
+      const banksPage = document.getElementById('page-banks');
+      const tabDash = document.getElementById('nav-tab-dashboard');
+      const tabBanks = document.getElementById('nav-tab-banks');
+
+      if (pageName === 'banks') {
+        dashPage.classList.add('hidden');
+        banksPage.classList.remove('hidden');
+        tabBanks.className = 'px-3 py-1.5 rounded-lg bg-white text-slate-900 shadow-2xs text-xs sm:text-sm font-semibold transition cursor-pointer inline-flex items-center gap-1.5';
+        tabDash.className = 'px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 text-xs sm:text-sm font-semibold transition cursor-pointer';
+        selectCountryProfile(selectedCountryCode);
+        renderBankDirectory();
+      } else {
+        banksPage.classList.add('hidden');
+        dashPage.classList.remove('hidden');
+        tabDash.className = 'px-3 py-1.5 rounded-lg bg-white text-slate-900 shadow-2xs text-xs sm:text-sm font-semibold transition cursor-pointer';
+        tabBanks.className = 'px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 text-xs sm:text-sm font-semibold transition cursor-pointer inline-flex items-center gap-1.5';
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function applyBankPreset(institution, shortPrefix) {
+      document.getElementById('page-bank-inst').value = institution;
+      const typeVal = document.getElementById('page-bank-type').value;
+      const suffix = typeVal === 'Line of Credit' ? 'LOC' : typeVal === 'Installment Loan' ? 'Loan' : 'Credit Card';
+      document.getElementById('page-bank-name').value = `${shortPrefix} ${suffix}`;
+      showToast(`Selected ${institution} preset`);
+    }
+
+    function onPageBankTypeChange() {
+      const typeVal = document.getElementById('page-bank-type').value;
+      const calcEl = document.getElementById('page-bank-calc');
+      const spreadRow = document.getElementById('page-bank-spread-row');
+      const aprEl = document.getElementById('page-bank-apr');
+      const profile = COUNTRY_PROFILES[selectedCountryCode] || COUNTRY_PROFILES.CA;
+
+      if (typeVal === 'Line of Credit') {
+        calcEl.value = 'loc_interest_only';
+        spreadRow.classList.remove('hidden');
+        document.getElementById('page-prime-val').textContent = `${currentPrimeRate.toFixed(2)}%`;
+        const spread = parseFloat(document.getElementById('page-bank-spread').value) || profile.defaultLocSpread;
+        aprEl.value = (currentPrimeRate + spread).toFixed(2);
+      } else if (typeVal === 'Installment Loan') {
+        calcEl.value = 'fixed_custom';
+        spreadRow.classList.add('hidden');
+        aprEl.value = '7.99';
+      } else {
+        calcEl.value = 'cc_int_plus_pct';
+        spreadRow.classList.add('hidden');
+        aprEl.value = profile.defaultCcApr.toFixed(2);
+      }
+      recalcPageBankMinimum();
+    }
+
+    function onPageBankSpreadInput() {
+      const spread = parseFloat(document.getElementById('page-bank-spread').value) || 0;
+      document.getElementById('page-bank-apr').value = Math.max(0, currentPrimeRate + spread).toFixed(2);
+      recalcPageBankMinimum();
+    }
+
+    function recalcPageBankMinimum() {
+      const bal = Math.max(0, parseFloat(document.getElementById('page-bank-balance').value) || 0);
+      const apr = Math.max(0, parseFloat(document.getElementById('page-bank-apr').value) || 0);
+      const calc = document.getElementById('page-bank-calc').value;
+      const minInput = document.getElementById('page-bank-min');
+      if (bal === 0) {
+        minInput.value = '0.00';
+        return;
+      }
+      const monthlyInt = bal * (apr / 100 / 12);
+      let estMin = 0;
+      if (calc === 'loc_interest_only') {
+        estMin = monthlyInt;
+      } else if (calc === 'loc_pct_balance') {
+        estMin = Math.max(monthlyInt, bal * 0.02);
+      } else if (calc === 'cc_int_plus_pct') {
+        estMin = Math.max(10, monthlyInt + bal * 0.01);
+      } else if (calc === 'cc_percent') {
+        estMin = Math.max(10, bal * 0.03);
+      } else {
+        return;
+      }
+      minInput.value = Math.min(bal, estMin).toFixed(2);
+    }
+
+    function submitNewBankPageForm(e) {
+      e.preventDefault();
+      const country = document.getElementById('page-bank-country').value || 'CA';
+      const currency = document.getElementById('page-bank-currency').value || 'CAD';
+      const inst = document.getElementById('page-bank-inst').value.trim();
+      const name = document.getElementById('page-bank-name').value.trim();
+      const type = document.getElementById('page-bank-type').value;
+      const calcMethod = document.getElementById('page-bank-calc').value;
+      const balance = +(parseFloat(document.getElementById('page-bank-balance').value) || 0).toFixed(2);
+      const creditLimit = +(parseFloat(document.getElementById('page-bank-limit').value) || 0).toFixed(2);
+      const apr = +(parseFloat(document.getElementById('page-bank-apr').value) || 0).toFixed(2);
+      const primeSpread = +(parseFloat(document.getElementById('page-bank-spread').value) || (apr - currentPrimeRate)).toFixed(2);
+      const minimumDue = +(parseFloat(document.getElementById('page-bank-min').value) || 0).toFixed(2);
+      const lastPaidDate = document.getElementById('page-bank-last-date').value || REFERENCE_DATE;
+      const nextDueDate = document.getElementById('page-bank-due').value || '2026-12-28';
+      const promoEndDate = document.getElementById('page-bank-promo-end').value || '';
+      const postPromoApr = parseFloat(document.getElementById('page-bank-post-apr').value) || 0;
+      const note = document.getElementById('page-bank-note').value.trim();
+
+      accounts.push({
+        id: 'acc-' + Date.now(),
+        country,
+        currency,
+        institution: inst || 'Custom Bank',
+        name,
+        type,
+        balance,
+        creditLimit,
+        apr,
+        primeSpread,
+        calcMethod,
+        minPct: type === 'Line of Credit' ? 2.0 : country === 'IN' ? 5.0 : 1.0,
+        interestBasis: type === 'Line of Credit' ? 'Variable Prime' : 'Daily (365-day)',
+        monthlyFee: 0,
+        autoPay: 'Manual Payment',
+        statementDay: 1,
+        lastPaidAmount: 0,
+        lastPaidDate,
+        nextDueDate,
+        promoEndDate,
+        postPromoApr,
+        minimumDue,
+        note
+      });
+
+      saveState();
+      refreshAll();
+      e.target.reset();
+      selectCountryProfile(country);
+      document.getElementById('page-bank-limit').value = '5000';
+      document.getElementById('page-bank-min').value = '25.00';
+      document.getElementById('page-bank-last-date').value = REFERENCE_DATE;
+      document.getElementById('page-bank-due').value = '2026-12-28';
+      onPageBankTypeChange();
+      showToast(`Added ${name} (${COUNTRY_PROFILES[country]?.flag || ''} ${currency}) to your tracker`);
+    }
+
+    function renderBankDirectory() {
+      const tbody = document.getElementById('bank-directory-tbody');
+      const countEl = document.getElementById('bank-directory-count');
+      const navCount = document.getElementById('nav-bank-count');
+      if (navCount) navCount.textContent = accounts.length;
+      if (!tbody) return;
+
+      const sorted = getSortedAccounts();
+      if (countEl) countEl.textContent = `${sorted.length} Account${sorted.length === 1 ? '' : 's'}`;
+      tbody.innerHTML = '';
+
+      sorted.forEach(acc => {
+        const curr = acc.currency || 'CAD';
+        const flag = COUNTRY_PROFILES[acc.country || 'CA']?.flag || '🇨🇦';
+        const limitStr = (Number(acc.creditLimit) || 0) > 0 ? ` / ${formatNativeCurrency(acc.creditLimit, curr)}` : '';
+        const tr = document.createElement('tr');
+        tr.className = 'hover:bg-slate-50/80 transition';
+        tr.innerHTML = `
+          <td class="py-3 pr-3">
+            <div class="font-bold text-slate-900">${flag} ${acc.name}</div>
+            <div class="text-xs text-slate-500">${acc.institution || 'Custom Bank'} &bull; ${curr}</div>
+          </td>
+          <td class="py-3 px-3 text-xs font-semibold text-slate-700">${acc.type || 'Credit Card'}</td>
+          <td class="py-3 px-3 tabular-nums">
+            <span class="font-bold text-slate-900">${formatNativeCurrency(acc.balance, curr)}</span>
+            <span class="text-xs text-slate-400">${limitStr}</span>
+          </td>
+          <td class="py-3 px-3 font-bold text-indigo-700 tabular-nums">${acc.apr.toFixed(2)}%</td>
+          <td class="py-3 px-3 font-semibold text-slate-700 tabular-nums">${formatNativeCurrency(acc.minimumDue, curr)}</td>
+          <td class="py-3 pl-3 text-right whitespace-nowrap space-x-2">
+            <button type="button" onclick="openEditModal('${acc.id}')" class="text-xs font-semibold text-indigo-600 hover:underline cursor-pointer">Edit Rules</button>
+            <button type="button" onclick="removeBankFromDirectory('${acc.id}')" class="text-xs font-semibold text-rose-600 hover:underline cursor-pointer">Remove</button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function removeBankFromDirectory(id) {
+      const acc = accounts.find(a => a.id === id);
+      if (!acc) return;
+      accounts = accounts.filter(a => a.id !== id);
+      saveState();
+      refreshAll();
+      showToast(`Removed ${acc.name}`, 'warn');
+    }
+
+    // Canadian Prime Rate Management & Variable LOC Auto-Sync
+    function loadPrimeRate() {
+      const saved = parseFloat(localStorage.getItem(PRIME_RATE_KEY));
+      currentPrimeRate = !isNaN(saved) && saved >= 0 ? +saved.toFixed(2) : DEFAULT_PRIME_RATE;
+      const input = document.getElementById('prime-rate-input');
+      if (input) input.value = currentPrimeRate.toFixed(2);
+    }
+
+    function adjustPrimeRate(delta) {
+      setPrimeRate(+(currentPrimeRate + delta).toFixed(2));
+    }
+
+    function setPrimeRate(newVal) {
+      const parsed = Math.max(0, Math.min(25, parseFloat(newVal) || 0));
+      currentPrimeRate = +parsed.toFixed(2);
+      localStorage.setItem(PRIME_RATE_KEY, String(currentPrimeRate));
+      const input = document.getElementById('prime-rate-input');
+      if (input) input.value = currentPrimeRate.toFixed(2);
+
+      let updatedCount = 0;
+      accounts.forEach(acc => {
+        if (acc.type === 'Line of Credit' && acc.interestBasis === 'Variable Prime') {
+          const spread = acc.primeSpread !== undefined
+            ? Number(acc.primeSpread)
+            : +(acc.apr - DEFAULT_PRIME_RATE).toFixed(2);
+          acc.primeSpread = spread;
+          acc.apr = Math.max(0, +(currentPrimeRate + spread).toFixed(2));
+
+          const monthlyInt = acc.balance * (acc.apr / 100 / 12);
+          const fee = Number(acc.monthlyFee) || 0;
+          if (acc.calcMethod === 'loc_interest_only') {
+            acc.minimumDue = Math.min(acc.balance, +(monthlyInt + fee).toFixed(2));
+          } else if (acc.calcMethod === 'loc_pct_balance') {
+            const pct = Number(acc.minPct) || 2.0;
+            acc.minimumDue = Math.min(acc.balance, +(Math.max(monthlyInt, acc.balance * (pct / 100)) + fee).toFixed(2));
+          }
+          updatedCount++;
+        }
+      });
+
+      saveState();
+      refreshAll();
+      if (updatedCount > 0) {
+        showToast(`Prime set to ${currentPrimeRate.toFixed(2)}% — updated ${updatedCount} variable LOC${updatedCount === 1 ? '' : 's'}`);
+      }
+    }
+
+    function updatePrimeSummaryBanner() {
+      const summaryEl = document.getElementById('prime-sync-summary');
+      if (!summaryEl) return;
+      const variableLocs = accounts.filter(a => a.type === 'Line of Credit' && a.interestBasis === 'Variable Prime');
+      if (variableLocs.length === 0) {
+        summaryEl.textContent = 'No variable Prime-linked Lines of Credit active.';
+        return;
+      }
+      const parts = variableLocs.map(loc => {
+        const spread = loc.primeSpread !== undefined ? Number(loc.primeSpread) : +(loc.apr - currentPrimeRate).toFixed(2);
+        const sign = spread >= 0 ? '+' : '';
+        return `${loc.name}: Prime ${sign}${spread.toFixed(2)}% = ${loc.apr.toFixed(2)}%`;
+      });
+      summaryEl.innerHTML = parts.join(' &bull; ');
+    }
+
+    // Authentication & Lock Screen Management
+    function loadCredentials() {
+      try {
+        const saved = localStorage.getItem(AUTH_CREDS_KEY);
+        if (saved) {
+          credentials = { ...DEFAULT_CREDENTIALS, ...JSON.parse(saved) };
+        }
+      } catch (e) {
+        credentials = { ...DEFAULT_CREDENTIALS };
+      }
+      const hintBox = document.getElementById('auth-hint-box');
+      if (hintBox) {
+        hintBox.classList.toggle('hidden', !!credentials.isCustomized);
+      }
+      const userBadge = document.getElementById('active-user-badge');
+      if (userBadge) {
+        userBadge.textContent = credentials.username;
+      }
+    }
+
+    function checkSessionAuth() {
+      loadCredentials();
+      const isUnlocked = sessionStorage.getItem(AUTH_SESSION_KEY) === 'true';
+      const overlay = document.getElementById('auth-overlay');
+      const shell = document.getElementById('app-shell');
+
+      if (isUnlocked) {
+        overlay.classList.add('hidden');
+        shell.classList.remove('hidden');
+      } else {
+        overlay.classList.remove('hidden');
+        shell.classList.add('hidden');
+        document.getElementById('login-username').value = credentials.username;
+      }
+    }
+
+    function handleLogin(e) {
+      e.preventDefault();
+      const userVal = document.getElementById('login-username').value.trim();
+      const passVal = document.getElementById('login-password').value;
+      const errEl = document.getElementById('auth-error');
+
+      if (userVal.toLowerCase() === credentials.username.toLowerCase() && passVal === credentials.password) {
+        sessionStorage.setItem(AUTH_SESSION_KEY, 'true');
+        errEl.classList.add('hidden');
+        document.getElementById('login-password').value = '';
+        checkSessionAuth();
+        refreshAll();
+        showToast(`Welcome back, ${credentials.username}`);
+      } else {
+        errEl.textContent = 'Invalid username or password. Please try again.';
+        errEl.classList.remove('hidden');
+      }
+    }
+
+    function lockDashboard() {
+      sessionStorage.removeItem(AUTH_SESSION_KEY);
+      checkSessionAuth();
+      showToast('Dashboard locked');
+    }
+
+    function openSettingsModal() {
+      document.getElementById('set-username').value = credentials.username;
+      document.getElementById('set-password').value = '';
+      document.getElementById('set-password-confirm').value = '';
+      document.getElementById('settings-error').classList.add('hidden');
+      const modal = document.getElementById('settings-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeSettingsModal() {
+      const modal = document.getElementById('settings-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    async function saveCredentials(e) {
+      e.preventDefault();
+      const newUser = document.getElementById('set-username').value.trim();
+      const newPass = document.getElementById('set-password').value;
+      const confirmPass = document.getElementById('set-password-confirm').value;
+      const errEl = document.getElementById('settings-error');
+
+      if (!newUser || newPass.length < 4) {
+        errEl.textContent = 'Username is required and password/PIN must be at least 4 characters.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+      if (newPass !== confirmPass) {
+        errEl.textContent = 'Passwords do not match.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      credentials = {
+        username: newUser,
+        password: newPass,
+        isCustomized: true
+      };
+      localStorage.setItem(AUTH_CREDS_KEY, JSON.stringify(credentials));
+      loadCredentials();
+      closeSettingsModal();
+      const syncResult = await syncToCloudflareD1({
+        source: 'security',
+        versionNote: 'Updated login credentials'
+      });
+      if (syncResult && syncResult.ok) {
+        showToast('Login credentials updated & saved to Cloudflare D1');
+      } else {
+        showToast(`Saved locally, but D1 sync failed (${syncResult?.error || 'offline'})`, 'warn');
+      }
+    }
+
+    // Formatters & Date Utilities
+    function formatCurrency(val) {
+      return formatNativeCurrency(val, displayCurrency);
+    }
+
+    function formatDisplayDate(isoStr) {
+      if (!isoStr) return '—';
+      const [y, m, d] = isoStr.split('-').map(Number);
+      const dt = new Date(y, m - 1, d);
+      return dt.toLocaleDateString('en-CA', { month: 'short', day: 'numeric', year: 'numeric' });
+    }
+
+    function parseLocalDate(isoStr) {
+      const [y, m, d] = isoStr.split('-').map(Number);
+      return new Date(y, m - 1, d);
+    }
+
+    function daysBetween(startIso, endIso) {
+      const msPerDay = 1000 * 60 * 60 * 24;
+      const start = parseLocalDate(startIso);
+      const end = parseLocalDate(endIso);
+      return Math.round((end - start) / msPerDay);
+    }
+
+    function addOneMonth(isoStr) {
+      const [y, m, d] = isoStr.split('-').map(Number);
+      const next = new Date(y, m, d);
+      const ny = next.getFullYear();
+      const nm = String(next.getMonth() + 1).padStart(2, '0');
+      const nd = String(next.getDate()).padStart(2, '0');
+      return `${ny}-${nm}-${nd}`;
+    }
+
+    // Determine cycle payment status relative to REFERENCE_DATE
+    function getCycleStatus(acc) {
+      if (acc.balance <= 0) {
+        return { code: 'settled', label: 'Paid Off ($0)', badgeClass: 'bg-emerald-50 text-emerald-700 border-emerald-200', isPaidThisCycle: true };
+      }
+      const daysUntilDue = daysBetween(REFERENCE_DATE, acc.nextDueDate);
+      if (acc.lastPaidDate >= '2026-12-01' || daysUntilDue > 25) {
+        return { code: 'paid', label: 'Paid This Cycle', badgeClass: 'bg-emerald-50 text-emerald-700 border-emerald-200', isPaidThisCycle: true };
+      }
+      if (daysUntilDue < 0) {
+        return { code: 'overdue', label: `Overdue (${Math.abs(daysUntilDue)}d)`, badgeClass: 'bg-rose-50 text-rose-700 border-rose-200', isPaidThisCycle: false };
+      }
+      if (daysUntilDue <= 15) {
+        return { code: 'soon', label: `Due in ${daysUntilDue}d`, badgeClass: 'bg-amber-50 text-amber-700 border-amber-200', isPaidThisCycle: false };
+      }
+      return { code: 'upcoming', label: `Due in ${daysUntilDue}d`, badgeClass: 'bg-slate-100 text-slate-700 border-slate-200', isPaidThisCycle: false };
+    }
+
+    // Render Top KPI Cards (Aggregated across multi-country currencies into displayCurrency)
+    function renderKPIs() {
+      const active = accounts.filter(a => a.balance > 0);
+      const totalDebt = active.reduce((sum, a) => sum + convertAmount(a.balance, a.currency || 'CAD'), 0);
+      const monthlyInterest = active.reduce((sum, a) => sum + convertAmount(a.balance * (a.apr / 100 / 12), a.currency || 'CAD'), 0);
+      const blendedApr = totalDebt > 0
+        ? active.reduce((sum, a) => sum + (convertAmount(a.balance, a.currency || 'CAD') * a.apr), 0) / totalDebt
+        : 0;
+
+      const unpaidAccounts = active.filter(a => !getCycleStatus(a).isPaidThisCycle);
+      const unpaidMins = unpaidAccounts.reduce((sum, a) => sum + convertAmount(Math.min(a.balance, a.minimumDue), a.currency || 'CAD'), 0);
+
+      const sortedByDue = [...active].sort((a, b) => a.nextDueDate.localeCompare(b.nextDueDate));
+      const nextDueAcc = sortedByDue[0];
+      const uniqueCountries = [...new Set(active.map(a => a.country || 'CA'))];
+
+      document.getElementById('kpi-total-debt').textContent = formatCurrency(totalDebt);
+      document.getElementById('kpi-account-count').textContent = `Across ${active.length} account${active.length === 1 ? '' : 's'} (${uniqueCountries.map(c => COUNTRY_PROFILES[c]?.flag || c).join(' ')} in ${displayCurrency})`;
+
+      document.getElementById('kpi-monthly-interest').textContent = formatCurrency(monthlyInterest);
+      document.getElementById('kpi-blended-apr').textContent = `${blendedApr.toFixed(2)}% weighted blended APR`;
+
+      document.getElementById('kpi-unpaid-mins').textContent = formatCurrency(unpaidMins);
+      document.getElementById('kpi-unpaid-sub').textContent = unpaidAccounts.length > 0
+        ? `${unpaidAccounts.length} account${unpaidAccounts.length === 1 ? '' : 's'} pending this cycle`
+        : 'All minimums covered this cycle!';
+
+      if (nextDueAcc) {
+        document.getElementById('kpi-next-due-date').textContent = formatDisplayDate(nextDueAcc.nextDueDate);
+        document.getElementById('kpi-next-due-account').textContent = `${nextDueAcc.name} (${formatNativeCurrency(nextDueAcc.minimumDue, nextDueAcc.currency || 'CAD')} min)`;
+      } else {
+        document.getElementById('kpi-next-due-date').textContent = 'All Clear';
+        document.getElementById('kpi-next-due-account').textContent = 'No balances remaining';
+      }
+
+      const revolving = accounts.filter(a => (Number(a.creditLimit) || 0) > 0);
+      const totalLimit = revolving.reduce((s, a) => s + convertAmount(Number(a.creditLimit) || 0, a.currency || 'CAD'), 0);
+      const totalRevolvingUsed = revolving.reduce((s, a) => s + convertAmount(Number(a.balance) || 0, a.currency || 'CAD'), 0);
+      const utilPct = totalLimit > 0 ? Math.min(100, (totalRevolvingUsed / totalLimit) * 100) : 0;
+
+      document.getElementById('util-badge').textContent = `${utilPct.toFixed(1)}% Used`;
+      document.getElementById('util-badge').className = utilPct > 70
+        ? 'px-2 py-0.5 rounded-full text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200'
+        : utilPct > 30
+          ? 'px-2 py-0.5 rounded-full text-xs font-bold bg-amber-50 text-amber-700 border border-amber-200'
+          : 'px-2 py-0.5 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200';
+      document.getElementById('util-used-total').textContent = formatCurrency(totalRevolvingUsed);
+      document.getElementById('util-limit-total').textContent = `of ${formatCurrency(totalLimit)} combined limit`;
+      document.getElementById('util-progress-bar').style.width = `${utilPct.toFixed(1)}%`;
+
+      const totalScheduledMins = active.reduce((s, a) => s + convertAmount(Math.min(a.balance, a.minimumDue), a.currency || 'CAD'), 0);
+      const minToInterest = Math.min(totalScheduledMins, monthlyInterest);
+      const minToPrincipal = Math.max(0, totalScheduledMins - minToInterest);
+      document.getElementById('split-interest-amt').textContent = formatCurrency(minToInterest);
+      document.getElementById('split-principal-amt').textContent = formatCurrency(minToPrincipal);
+
+      const locs = accounts.filter(a => a.type === 'Line of Credit' && (Number(a.creditLimit) || 0) > a.balance);
+      const locAvailableRoom = locs.reduce((s, a) => s + convertAmount(Math.max(0, (Number(a.creditLimit) || 0) - a.balance), a.currency || 'CAD'), 0);
+      document.getElementById('loc-room-total').textContent = formatCurrency(locAvailableRoom);
+      document.getElementById('loc-room-detail').textContent = locs.length > 0
+        ? `Unused room across ${locs.map(l => l.name).join(' & ')} to refinance high-APR cards.`
+        : 'No unused Line of Credit room available right now.';
+    }
+
+    // Real-World Debt Blind-Spot Solver
+    function renderBlindSpotAlerts() {
+      const grid = document.getElementById('blindspot-alerts-grid');
+      if (!grid) return;
+
+      const active = accounts.filter(a => a.balance > 0);
+      const alerts = [];
+
+      const slowTraps = active.filter(a => {
+        const mInt = a.balance * (a.apr / 100 / 12);
+        return a.minimumDue > 0 && a.minimumDue <= mInt * 1.15 && a.balance > 500;
+      });
+      if (slowTraps.length > 0) {
+        const worst = slowTraps.sort((a, b) => b.balance - a.balance)[0];
+        const mInt = worst.balance * (worst.apr / 100 / 12);
+        const prinReduction = Math.max(0, worst.minimumDue - mInt);
+        alerts.push({
+          tag: 'Minimum-Payment Forever Trap',
+          badgeClass: 'bg-rose-50 text-rose-700 border-rose-200',
+          title: `${worst.name}: ${prinReduction <= 0.5 ? '0% Principal Paid' : `Only ${formatNativeCurrency(prinReduction, worst.currency || 'CAD')}/mo to Principal`}`,
+          body: `Paying only the ${formatNativeCurrency(worst.minimumDue, worst.currency || 'CAD')} minimum leaves ${formatNativeCurrency(mInt, worst.currency || 'CAD')} going purely to interest—stretching payoff past 15+ years.`
+        });
+      }
+
+      const revolvingCards = active.filter(a => a.type === 'Credit Card' && a.apr > 0);
+      if (revolvingCards.length > 0) {
+        const topCard = revolvingCards.sort((a, b) => b.apr - a.apr)[0];
+        const est15DayTrail = topCard.balance * (topCard.apr / 100 / 365) * 15;
+        alerts.push({
+          tag: 'Post-Payoff Trailing Interest',
+          badgeClass: 'bg-amber-50 text-amber-800 border-amber-200',
+          title: `Add ~${formatNativeCurrency(est15DayTrail, topCard.currency || 'CAD')} Buffer When Zeroing ${topCard.name}`,
+          body: `Because you carry a balance, your 21-day grace period is suspended. Paying the exact statement balance still leaves ~15 days of residual daily interest on your next bill.`
+        });
+      }
+
+      const promoAcc = active.find(a => a.promoEndDate);
+      if (promoAcc) {
+        const daysLeft = daysBetween(REFERENCE_DATE, promoAcc.promoEndDate);
+        alerts.push({
+          tag: '0% Promo Rate Cliff',
+          badgeClass: 'bg-indigo-50 text-indigo-700 border-indigo-200',
+          title: `${promoAcc.name}: ${daysLeft >= 0 ? `${daysLeft} Days Until APR Jump` : 'Promo Expired'}`,
+          body: `Scheduled to jump to ${promoAcc.postPromoApr || 21.99}% APR on ${formatDisplayDate(promoAcc.promoEndDate)}. Clear or transfer ${formatNativeCurrency(promoAcc.balance, promoAcc.currency || 'CAD')} before expiry.`
+        });
+      } else {
+        const highUtilAcc = active.find(a => (Number(a.creditLimit) || 0) > 0 && (a.balance / a.creditLimit) > 0.70);
+        if (highUtilAcc) {
+          const pct = ((highUtilAcc.balance / highUtilAcc.creditLimit) * 100).toFixed(0);
+          const target30 = highUtilAcc.creditLimit * 0.30;
+          const payTo30 = Math.max(0, highUtilAcc.balance - target30);
+          alerts.push({
+            tag: 'Credit Score Utilization Drag',
+            badgeClass: 'bg-purple-50 text-purple-700 border-purple-200',
+            title: `${highUtilAcc.name} is at ${pct}% Utilization`,
+            body: `Paying ${formatNativeCurrency(payTo30, highUtilAcc.currency || 'CAD')} before statement day (${highUtilAcc.statementDay || 1}th) drops reported utilization under 30% for an immediate bureau score lift.`
+          });
+        }
+      }
+
+      grid.innerHTML = alerts.map(item => `
+        <div class="rounded-xl border border-slate-200/90 bg-slate-50/70 p-4 flex flex-col justify-between space-y-2">
+          <div>
+            <span class="inline-block px-2 py-0.5 rounded-md border text-[10px] font-bold uppercase tracking-wider ${item.badgeClass}">${item.tag}</span>
+            <h4 class="text-sm font-bold text-slate-900 mt-1.5">${item.title}</h4>
+            <p class="text-xs text-slate-600 mt-1 leading-relaxed">${item.body}</p>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function openTrailingInterestModal() {
+      const sel = document.getElementById('trail-acc-select');
+      const active = getSortedAccounts().filter(a => a.balance > 0);
+      sel.innerHTML = active.map(a => `<option value="${a.id}">${a.name} (${a.apr.toFixed(2)}% • ${formatNativeCurrency(a.balance, a.currency || 'CAD')})</option>`).join('');
+      updateTrailingCalc();
+      const modal = document.getElementById('trailing-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeTrailingInterestModal() {
+      const modal = document.getElementById('trailing-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function updateTrailingCalc() {
+      const acc = accounts.find(a => a.id === document.getElementById('trail-acc-select').value);
+      const days = Math.max(1, parseInt(document.getElementById('trail-days-input').value, 10) || 18);
+      const box = document.getElementById('trail-result-box');
+      if (!acc || !box) return;
+      const curr = acc.currency || 'CAD';
+      const dailyInt = acc.balance * (acc.apr / 100 / 365);
+      const trailingInt = +(dailyInt * days).toFixed(2);
+      const truePayoff = +(acc.balance + trailingInt).toFixed(2);
+
+      box.innerHTML = `
+        <div class="flex justify-between">
+          <span class="text-slate-600">Current Statement Balance:</span>
+          <span class="font-bold text-slate-900 tabular-nums">${formatNativeCurrency(acc.balance, curr)}</span>
+        </div>
+        <div class="flex justify-between">
+          <span class="text-slate-600">Estimated Residual Interest (${days} days @ ${formatNativeCurrency(dailyInt, curr)}/day):</span>
+          <span class="font-bold text-amber-800 tabular-nums">+${formatNativeCurrency(trailingInt, curr)}</span>
+        </div>
+        <div class="border-t border-amber-200 pt-2 flex justify-between text-sm">
+          <span class="font-bold text-amber-950">Recommended Full Payoff Buffer:</span>
+          <span class="font-extrabold text-emerald-700 tabular-nums">${formatNativeCurrency(truePayoff, curr)}</span>
+        </div>
+        <p class="text-[11px] text-amber-900 pt-1">Paying this buffer ensures your next statement closes at $0.00 (or a tiny credit refund) and restores your interest-free grace period immediately.</p>
+      `;
+    }
+
+    // Smart Avalanche Payment Allocator
+    function renderAllocator() {
+      const cashInput = document.getElementById('available-cash-input');
+      const availableCash = Math.max(0, parseFloat(cashInput?.value) || 0);
+      const sorted = getSortedAccounts().filter(a => a.balance > 0);
+      const container = document.getElementById('allocator-body');
+
+      latestRecommendations = {};
+      sorted.forEach(a => { latestRecommendations[a.id] = 0; });
+
+      let remainingCash = availableCash;
+      let totalUnpaidMins = 0;
+
+      const unpaidList = sorted.filter(a => !getCycleStatus(a).isPaidThisCycle);
+      unpaidList.forEach(acc => {
+        const minNeeded = Math.min(acc.balance, acc.minimumDue);
+        totalUnpaidMins += minNeeded;
+        const payMin = Math.min(remainingCash, minNeeded);
+        latestRecommendations[acc.id] += payMin;
+        remainingCash = +(remainingCash - payMin).toFixed(2);
+      });
+
+      const surplusAfterMins = remainingCash;
+
+      sorted.forEach(acc => {
+        if (remainingCash <= 0) return;
+        const roomLeft = +(acc.balance - latestRecommendations[acc.id]).toFixed(2);
+        if (roomLeft > 0) {
+          const extraPay = Math.min(remainingCash, roomLeft);
+          latestRecommendations[acc.id] = +(latestRecommendations[acc.id] + extraPay).toFixed(2);
+          remainingCash = +(remainingCash - extraPay).toFixed(2);
+        }
+      });
+
+      const shortfall = Math.max(0, +(totalUnpaidMins - availableCash).toFixed(2));
+      const actionable = sorted.filter(a => latestRecommendations[a.id] > 0);
+
+      let html = `
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80">
+            <span class="text-slate-500 block">1. Unpaid Minimums Reserved</span>
+            <span class="text-base font-bold text-slate-900 tabular-nums mt-0.5 block">${formatCurrency(Math.min(availableCash, totalUnpaidMins))} <span class="text-xs font-normal text-slate-500">/ ${formatCurrency(totalUnpaidMins)} needed</span></span>
+          </div>
+          <div class="p-3 rounded-xl bg-indigo-50/70 border border-indigo-100">
+            <span class="text-indigo-700 block">2. Avalanche Extra Surplus</span>
+            <span class="text-base font-bold text-indigo-700 tabular-nums mt-0.5 block">${formatCurrency(surplusAfterMins)}</span>
+          </div>
+          <div class="p-3 rounded-xl ${shortfall > 0 ? 'bg-rose-50 border-rose-200' : 'bg-emerald-50/70 border-emerald-100'}">
+            <span class="${shortfall > 0 ? 'text-rose-700' : 'text-emerald-700'} block">Late-Fee Protection Status</span>
+            <span class="text-base font-bold ${shortfall > 0 ? 'text-rose-700' : 'text-emerald-700'} mt-0.5 block">
+              ${shortfall > 0 ? `Short by ${formatCurrency(shortfall)}` : '100% Minimums Protected'}
+            </span>
+          </div>
+        </div>
+      `;
+
+      if (actionable.length === 0) {
+        html += `<p class="text-xs text-slate-500 py-2">Enter an available cash amount above $0 to see your step-by-step Avalanche payment plan.</p>`;
+      } else {
+        html += `<div class="divide-y divide-slate-100 border border-slate-200 rounded-xl overflow-hidden">`;
+        actionable.forEach((acc, idx) => {
+          const recAmt = latestRecommendations[acc.id];
+          const status = getCycleStatus(acc);
+          const minPart = status.isPaidThisCycle ? 0 : Math.min(acc.balance, acc.minimumDue);
+          const extraPart = Math.max(0, +(recAmt - minPart).toFixed(2));
+          const clearsAccount = recAmt >= acc.balance - 0.009;
+
+          html += `
+            <div class="p-3.5 sm:px-4 bg-white hover:bg-slate-50/70 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+              <div class="flex items-start sm:items-center gap-3">
+                <span class="w-6 h-6 rounded-full bg-indigo-100 text-indigo-700 font-bold text-xs flex items-center justify-center shrink-0 mt-0.5 sm:mt-0">${idx + 1}</span>
+                <div>
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span class="font-bold text-sm text-slate-900">${acc.name}</span>
+                    <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 text-[11px] font-semibold">${acc.apr.toFixed(2)}% APR</span>
+                    ${clearsAccount ? '<span class="px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 text-[11px] font-bold">Pays Off 100%!</span>' : ''}
+                  </div>
+                  <p class="text-xs text-slate-500 mt-0.5">
+                    ${minPart > 0 ? `Min due: <strong>${formatCurrency(minPart)}</strong>` : 'Cycle minimum already paid'}
+                    ${extraPart > 0 ? ` + <span class="text-indigo-600 font-semibold">${formatCurrency(extraPart)} Avalanche boost</span>` : ''}
+                    &bull; Due ${formatDisplayDate(acc.nextDueDate)}
+                  </p>
+                </div>
+              </div>
+              <div class="flex items-center justify-between sm:justify-end gap-3 pl-9 sm:pl-0">
+                <span class="text-base font-extrabold text-slate-900 tabular-nums">${formatCurrency(recAmt)}</span>
+                <button onclick="openPaymentModal('${acc.id}', ${recAmt})" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition cursor-pointer">
+                  Pay Now
+                </button>
+              </div>
+            </div>
+          `;
+        });
+        html += `</div>`;
+      }
+
+      container.innerHTML = html;
+    }
+
+    // Filter Tabs
+    function setFilter(filter) {
+      currentFilter = filter;
+      ['all', 'unpaid', 'paid'].forEach(key => {
+        const btn = document.getElementById(`filter-${key}`);
+        if (!btn) return;
+        if (key === filter) {
+          btn.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer bg-white text-slate-900 shadow-xs';
+        } else {
+          btn.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer text-slate-600 hover:text-slate-900';
+        }
+      });
+      renderAccounts();
+    }
+
+    // Render Account Cards Grid
+    function renderAccounts() {
+      const sorted = getSortedAccounts();
+      const unpaidCount = sorted.filter(a => !getCycleStatus(a).isPaidThisCycle).length;
+      const paidCount = sorted.filter(a => getCycleStatus(a).isPaidThisCycle).length;
+
+      document.getElementById('filter-all').textContent = `All (${sorted.length})`;
+      document.getElementById('filter-unpaid').textContent = `Needs Payment (${unpaidCount})`;
+      document.getElementById('filter-paid').textContent = `Paid This Cycle (${paidCount})`;
+
+      const filtered = sorted.filter(acc => {
+        const status = getCycleStatus(acc);
+        if (currentFilter === 'unpaid') return !status.isPaidThisCycle;
+        if (currentFilter === 'paid') return status.isPaidThisCycle;
+        return true;
+      });
+
+      const grid = document.getElementById('accounts-grid');
+      grid.innerHTML = '';
+
+      if (filtered.length === 0) {
+        grid.innerHTML = `
+          <div class="col-span-full bg-white rounded-2xl border border-slate-200 p-8 text-center text-sm text-slate-500">
+            No accounts match this filter.
+          </div>
+        `;
+        return;
+      }
+
+      filtered.forEach(acc => {
+        const priorityRank = sorted.findIndex(item => item.id === acc.id) + 1;
+        const status = getCycleStatus(acc);
+        const monthlyInt = acc.balance * (acc.apr / 100 / 12);
+        const recAmt = latestRecommendations[acc.id] || 0;
+
+        const aprBadgeColor = acc.apr >= 20
+          ? 'bg-rose-50 text-rose-700 border-rose-200'
+          : acc.apr >= 12
+            ? 'bg-amber-50 text-amber-700 border-amber-200'
+            : 'bg-sky-50 text-sky-700 border-sky-200';
+
+        const card = document.createElement('div');
+        card.className = `bg-white rounded-2xl border ${priorityRank === 1 && acc.balance > 0 ? 'border-indigo-300 ring-1 ring-indigo-100' : 'border-slate-200'} p-5 shadow-xs flex flex-col justify-between space-y-4 transition hover:shadow-md`;
+
+        const typePillClass = acc.type === 'Line of Credit'
+          ? 'bg-purple-50 text-purple-700 border-purple-200'
+          : acc.type === 'Installment Loan'
+            ? 'bg-teal-50 text-teal-700 border-teal-200'
+            : 'bg-indigo-50 text-indigo-700 border-indigo-200';
+
+        const billingRuleLabel = getBillingRuleSummary(acc);
+        const limitVal = Number(acc.creditLimit) || 0;
+        const accUtilPct = limitVal > 0 ? Math.min(100, (acc.balance / limitVal) * 100) : null;
+        const curr = acc.currency || 'CAD';
+        const countryFlag = COUNTRY_PROFILES[acc.country || 'CA']?.flag || '🇨🇦';
+        const convertedBadge = curr !== displayCurrency
+          ? `<span class="text-[11px] text-slate-400 font-medium block">&approx; ${formatCurrency(convertAmount(acc.balance, curr))} ${displayCurrency}</span>`
+          : '';
+
+        card.innerHTML = `
+          <div class="space-y-3">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <span class="px-2 py-0.5 rounded-md bg-slate-900 text-white text-[10px] font-bold uppercase tracking-wider">#${priorityRank} Priority</span>
+                  <span class="px-2 py-0.5 rounded-md border text-[11px] font-bold ${aprBadgeColor}">${acc.apr.toFixed(2)}% APR</span>
+                  <span class="px-2 py-0.5 rounded-md border text-[10px] font-semibold ${typePillClass}">${countryFlag} ${curr} &bull; ${acc.type || 'Credit Card'}</span>
+                </div>
+                <h3 class="text-base font-bold text-slate-900 mt-1.5">${acc.name}</h3>
+              </div>
+              <span class="px-2.5 py-1 rounded-full border text-xs font-semibold shrink-0 ${status.badgeClass}">
+                ${status.label}
+              </span>
+            </div>
+
+            <div class="flex items-baseline justify-between pt-1">
+              <div>
+                <span class="text-[11px] uppercase tracking-wider font-semibold text-slate-400 block">Current Balance</span>
+                <span class="text-2xl font-extrabold text-slate-900 tabular-nums">${formatNativeCurrency(acc.balance, curr)}</span>
+                ${convertedBadge}
+              </div>
+              <div class="text-right">
+                <span class="text-[11px] uppercase tracking-wider font-semibold text-slate-400 block">Est. Interest/Mo</span>
+                <span class="text-sm font-bold text-slate-700 tabular-nums">${formatNativeCurrency(monthlyInt, curr)}</span>
+              </div>
+            </div>
+
+            ${accUtilPct !== null ? `
+              <div class="space-y-1">
+                <div class="flex justify-between text-[11px] text-slate-500">
+                  <span>Utilization: <strong class="text-slate-700">${accUtilPct.toFixed(0)}%</strong></span>
+                  <span>Limit: ${formatNativeCurrency(limitVal, curr)} (${formatNativeCurrency(Math.max(0, limitVal - acc.balance), curr)} avail)</span>
+                </div>
+                <div class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                  <div class="h-full ${accUtilPct > 75 ? 'bg-rose-500' : accUtilPct > 30 ? 'bg-amber-500' : 'bg-emerald-500'} rounded-full" style="width: ${accUtilPct}%"></div>
+                </div>
+              </div>
+            ` : ''}
+
+            <!-- Billing & Minimum Payment Charge Rule Strip -->
+            <div class="rounded-xl bg-indigo-50/50 border border-indigo-100/80 px-3 py-2 flex items-center justify-between gap-2 text-[11px]">
+              <span class="text-indigo-900 font-medium truncate" title="${billingRuleLabel}">${billingRuleLabel}</span>
+              <span class="px-1.5 py-0.5 rounded bg-white border border-indigo-200 text-indigo-700 font-semibold shrink-0">${acc.autoPay === 'Auto-Pay Minimum' ? 'Auto-Pay' : acc.autoPay === 'Auto-Pay Fixed' ? 'Auto-Fixed' : 'Manual'}</span>
+            </div>
+
+            <!-- Last Paid vs Next Due Comparison Box -->
+            <div class="rounded-xl bg-slate-50 border border-slate-200/80 p-3 grid grid-cols-2 gap-2 text-xs">
+              <div>
+                <span class="text-slate-400 block text-[11px]">Last Payment</span>
+                <span class="font-bold text-emerald-700 tabular-nums block mt-0.5">${formatNativeCurrency(acc.lastPaidAmount, curr)}</span>
+                <span class="text-slate-500 text-[11px]">${formatDisplayDate(acc.lastPaidDate)}</span>
+              </div>
+              <div class="border-l border-slate-200 pl-2.5">
+                <span class="text-slate-400 block text-[11px]">Next Due (${formatNativeCurrency(acc.minimumDue, curr)} min)</span>
+                <span class="font-bold text-slate-800 block mt-0.5">${formatDisplayDate(acc.nextDueDate)}</span>
+                <span class="text-slate-500 text-[11px]">Stmt day: ${acc.statementDay || 1} &bull; ${status.isPaidThisCycle ? 'Covered' : 'Due'}</span>
+              </div>
+            </div>
+
+            ${acc.note ? `<p class="text-xs text-slate-500 italic truncate" title="${acc.note.replace(/"/g, '&quot;')}">${acc.note}</p>` : ''}
+          </div>
+
+          <div class="pt-2 border-t border-slate-100 flex items-center gap-2">
+            <button onclick="openPaymentModal('${acc.id}')" class="flex-1 py-2 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-xs transition cursor-pointer">
+              Log Payment ${recAmt > 0 ? `(${formatNativeCurrency(recAmt, curr)})` : ''}
+            </button>
+            <button onclick="openEditModal('${acc.id}')" class="py-2 px-3 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold transition cursor-pointer" title="Edit Account & Billing Rules">
+              Rules / Edit
+            </button>
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+    }
+
+    // Helper: Human-readable billing & minimum calculation formula per account
+    function getBillingRuleSummary(acc) {
+      const method = acc.calcMethod || (acc.type === 'Line of Credit' ? 'loc_interest_only' : 'cc_int_plus_pct');
+      const pct = Number(acc.minPct) || 2;
+      if (method === 'loc_interest_only') {
+        if (acc.interestBasis === 'Variable Prime') {
+          const spread = acc.primeSpread !== undefined ? Number(acc.primeSpread) : +(acc.apr - currentPrimeRate).toFixed(2);
+          return `LOC: Prime (${currentPrimeRate.toFixed(2)}%) + ${spread.toFixed(2)}% • Interest-only min`;
+        }
+        return `LOC Rule: Interest-only monthly (${acc.interestBasis || 'Daily'})`;
+      }
+      if (method === 'loc_pct_balance') return `LOC Rule: ${pct}% of balance monthly`;
+      if (method === 'cc_int_plus_pct') return `CC Rule: Monthly interest + ${pct}% principal`;
+      if (method === 'cc_percent') return `CC Rule: ${pct}% of statement balance ($10+ floor)`;
+      return `Fixed Minimum Payment (${acc.interestBasis || 'Monthly'})`;
+    }
+
+    // Populate Account Dropdowns in Payment History Filter & Log Entry Modal
+    function populateAccountDropdowns() {
+      const sorted = getSortedAccounts();
+      const filterSelect = document.getElementById('history-account-filter');
+      const logSelect = document.getElementById('log-account-select');
+      const prevFilter = filterSelect ? filterSelect.value : 'all';
+
+      if (filterSelect) {
+        filterSelect.innerHTML = '<option value="all">All Bank Accounts (' + sorted.length + ')</option>';
+        sorted.forEach(acc => {
+          const opt = document.createElement('option');
+          opt.value = acc.name;
+          opt.textContent = `${acc.name} (${acc.apr.toFixed(2)}%)`;
+          filterSelect.appendChild(opt);
+        });
+        if ([...filterSelect.options].some(o => o.value === prevFilter)) {
+          filterSelect.value = prevFilter;
+        }
+      }
+
+      if (logSelect) {
+        logSelect.innerHTML = '';
+        sorted.forEach(acc => {
+          const opt = document.createElement('option');
+          opt.value = acc.id;
+          opt.textContent = `${acc.name} — Bal: ${formatCurrency(acc.balance)}`;
+          logSelect.appendChild(opt);
+        });
+      }
+    }
+
+    function clearHistoryFilters() {
+      document.getElementById('history-account-filter').value = 'all';
+      document.getElementById('history-search-input').value = '';
+      renderHistory();
+    }
+
+    // Render Complete Filterable Payment History Table
+    function renderHistory() {
+      const tbody = document.getElementById('history-table-body');
+      const accountFilter = document.getElementById('history-account-filter')?.value || 'all';
+      const searchQuery = (document.getElementById('history-search-input')?.value || '').trim().toLowerCase();
+
+      const sortedLogs = [...paymentHistory].sort((a, b) => b.date.localeCompare(a.date));
+
+      const filteredLogs = sortedLogs.filter(entry => {
+        if (accountFilter !== 'all' && entry.accountName !== accountFilter) return false;
+        if (searchQuery) {
+          const hay = `${entry.date} ${formatDisplayDate(entry.date)} ${entry.accountName} ${entry.type || ''} ${entry.note || ''} ${entry.amount}`.toLowerCase();
+          if (!hay.includes(searchQuery)) return false;
+        }
+        return true;
+      });
+
+      document.getElementById('history-count-badge').textContent = `${paymentHistory.length} total logs`;
+      document.getElementById('history-filtered-count').textContent = `${filteredLogs.length} payment${filteredLogs.length === 1 ? '' : 's'}`;
+
+      const filteredSum = filteredLogs.reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
+      document.getElementById('history-filtered-sum').textContent = formatCurrency(filteredSum);
+      document.getElementById('history-latest-date').textContent = filteredLogs.length > 0
+        ? formatDisplayDate(filteredLogs[0].date)
+        : '—';
+
+      tbody.innerHTML = '';
+
+      if (filteredLogs.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="8" class="py-8 text-center text-sm text-slate-500">
+              No payment logs match your current filter. Click <strong>Add Past Log</strong> or clear your search filter.
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      filteredLogs.forEach(entry => {
+        const logId = entry.id || '';
+        const typeLabel = entry.type || 'Regular Payment';
+        const typeBadge = typeLabel.includes('Avalanche') || typeLabel.includes('Full')
+          ? 'bg-indigo-50 text-indigo-700 border-indigo-200'
+          : 'bg-slate-100 text-slate-700 border-slate-200';
+
+        const amt = Number(entry.amount) || 0;
+        const apr = Number(entry.apr) || 0;
+        const prevBal = (Number(entry.remainingBalance) || 0) + amt;
+        const estInt = entry.interestPaid !== undefined
+          ? Number(entry.interestPaid)
+          : Math.min(amt, +(prevBal * (apr / 100 / 12)).toFixed(2));
+        const estPrin = Math.max(0, +(amt - estInt).toFixed(2));
+
+        const tr = document.createElement('tr');
+        tr.className = 'hover:bg-slate-50/80 transition';
+        tr.innerHTML = `
+          <td class="py-3 pr-4 font-semibold text-slate-800 whitespace-nowrap">${formatDisplayDate(entry.date)}</td>
+          <td class="py-3 px-4 font-bold text-slate-900">${entry.accountName}</td>
+          <td class="py-3 px-4 whitespace-nowrap">
+            <span class="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-semibold border ${typeBadge}">${typeLabel}</span>
+          </td>
+          <td class="py-3 px-4 font-bold text-emerald-600 tabular-nums whitespace-nowrap">+${formatCurrency(amt)}</td>
+          <td class="py-3 px-4 text-xs tabular-nums whitespace-nowrap">
+            <span class="text-emerald-700 font-semibold">${formatCurrency(estPrin)} prin</span>
+            <span class="text-slate-400"> / </span>
+            <span class="text-rose-600">${formatCurrency(estInt)} int</span>
+          </td>
+          <td class="py-3 px-4 font-semibold text-slate-700 tabular-nums whitespace-nowrap">${formatCurrency(entry.remainingBalance)}</td>
+          <td class="py-3 px-4 text-xs text-slate-500 max-w-xs truncate" title="${(entry.note || '').replace(/"/g, '&quot;')}">${entry.note || '—'}</td>
+          <td class="py-3 pl-4 text-right whitespace-nowrap space-x-2">
+            <button onclick="openEditLogModal('${logId}')" class="text-xs font-semibold text-indigo-600 hover:underline cursor-pointer">Edit</button>
+            <button onclick="deleteLogEntry('${logId}')" class="text-xs font-semibold text-rose-600 hover:underline cursor-pointer">Delete</button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    // Payment Modal Logic
+    function openPaymentModal(accountId, presetAmount = null) {
+      const acc = accounts.find(a => a.id === accountId);
+      if (!acc) return;
+
+      document.getElementById('pay-account-id').value = acc.id;
+      document.getElementById('pay-modal-title').textContent = acc.name;
+      document.getElementById('pay-modal-subtitle').textContent = `Current Balance: ${formatNativeCurrency(acc.balance, acc.currency || 'CAD')} • APR: ${acc.apr.toFixed(2)}%`;
+
+      const defaultAmt = presetAmount !== null
+        ? presetAmount
+        : (latestRecommendations[acc.id] > 0 ? latestRecommendations[acc.id] : Math.min(acc.balance, acc.minimumDue));
+
+      document.getElementById('pay-amount').value = Number(defaultAmt).toFixed(2);
+      document.getElementById('pay-date').value = REFERENCE_DATE;
+      document.getElementById('pay-advance-due').checked = true;
+      document.getElementById('pay-type').value = defaultAmt > acc.minimumDue ? 'Avalanche Extra' : 'Minimum Payment';
+      document.getElementById('pay-note').value = '';
+
+      const modal = document.getElementById('payment-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closePaymentModal() {
+      const modal = document.getElementById('payment-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function setQuickPay(mode) {
+      const id = document.getElementById('pay-account-id').value;
+      const acc = accounts.find(a => a.id === id);
+      if (!acc) return;
+      let val = acc.minimumDue;
+      if (mode === 'rec') val = latestRecommendations[acc.id] || acc.minimumDue;
+      if (mode === 'full') val = acc.balance;
+      document.getElementById('pay-amount').value = Math.min(acc.balance, val).toFixed(2);
+    }
+
+    function submitPayment(e) {
+      e.preventDefault();
+      const id = document.getElementById('pay-account-id').value;
+      const amount = parseFloat(document.getElementById('pay-amount').value) || 0;
+      const payDate = document.getElementById('pay-date').value || REFERENCE_DATE;
+      const advanceDue = document.getElementById('pay-advance-due').checked;
+      const payType = document.getElementById('pay-type').value || 'Avalanche Extra';
+      const payNote = document.getElementById('pay-note').value.trim();
+
+      const acc = accounts.find(a => a.id === id);
+      if (!acc || amount <= 0) return;
+
+      const monthlyIntPortion = Math.min(amount, +(acc.balance * (acc.apr / 100 / 12)).toFixed(2));
+      const principalPortion = Math.max(0, +(amount - monthlyIntPortion).toFixed(2));
+
+      acc.balance = Math.max(0, +(acc.balance - amount).toFixed(2));
+      acc.lastPaidAmount = +amount.toFixed(2);
+      acc.lastPaidDate = payDate;
+      if (advanceDue && acc.balance > 0) {
+        acc.nextDueDate = addOneMonth(acc.nextDueDate);
+      }
+
+      paymentHistory.unshift({
+        id: 'log-' + Date.now(),
+        date: payDate,
+        accountId: acc.id,
+        accountName: acc.name,
+        type: acc.balance === 0 ? 'Full Payoff' : payType,
+        amount: +amount.toFixed(2),
+        interestPaid: monthlyIntPortion,
+        principalPaid: principalPortion,
+        apr: acc.apr,
+        remainingBalance: acc.balance,
+        note: payNote || 'Logged via tracker'
+      });
+
+      saveState();
+      closePaymentModal();
+      refreshAll();
+      showToast(`Logged ${formatNativeCurrency(amount, acc.currency || 'CAD')} payment to ${acc.name}`);
+    }
+
+    // Add / Edit / Delete Historical Payment Log Entry
+    function openLogEntryModal() {
+      populateAccountDropdowns();
+      document.getElementById('edit-log-id').value = '';
+      document.getElementById('log-modal-title').textContent = 'Add Past Payment Log';
+      document.getElementById('log-date').value = REFERENCE_DATE;
+      document.getElementById('log-amount').value = '';
+      document.getElementById('log-type').value = 'Minimum Payment';
+      const firstAcc = accounts[0];
+      document.getElementById('log-remaining').value = firstAcc ? firstAcc.balance.toFixed(2) : '0.00';
+      document.getElementById('log-note').value = '';
+      const modal = document.getElementById('log-entry-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function openEditLogModal(logId) {
+      const entry = paymentHistory.find(item => item.id === logId);
+      if (!entry) return;
+      populateAccountDropdowns();
+      document.getElementById('edit-log-id').value = entry.id;
+      document.getElementById('log-modal-title').textContent = 'Edit Payment Log';
+      const accSelect = document.getElementById('log-account-select');
+      if (entry.accountId && [...accSelect.options].some(o => o.value === entry.accountId)) {
+        accSelect.value = entry.accountId;
+      }
+      document.getElementById('log-date').value = entry.date;
+      document.getElementById('log-amount').value = Number(entry.amount).toFixed(2);
+      document.getElementById('log-type').value = entry.type || 'Minimum Payment';
+      document.getElementById('log-remaining').value = Number(entry.remainingBalance).toFixed(2);
+      document.getElementById('log-note').value = entry.note || '';
+      const modal = document.getElementById('log-entry-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeLogEntryModal() {
+      const modal = document.getElementById('log-entry-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function saveLogEntry(e) {
+      e.preventDefault();
+      const logId = document.getElementById('edit-log-id').value;
+      const accountId = document.getElementById('log-account-select').value;
+      const acc = accounts.find(a => a.id === accountId);
+      const dateVal = document.getElementById('log-date').value;
+      const amountVal = +(parseFloat(document.getElementById('log-amount').value) || 0).toFixed(2);
+      const typeVal = document.getElementById('log-type').value;
+      const remainingVal = +(parseFloat(document.getElementById('log-remaining').value) || 0).toFixed(2);
+      const noteVal = document.getElementById('log-note').value.trim();
+
+      if (logId) {
+        const idx = paymentHistory.findIndex(item => item.id === logId);
+        if (idx !== -1) {
+          paymentHistory[idx] = {
+            ...paymentHistory[idx],
+            accountId: acc ? acc.id : paymentHistory[idx].accountId,
+            accountName: acc ? acc.name : paymentHistory[idx].accountName,
+            apr: acc ? acc.apr : (paymentHistory[idx].apr || 0),
+            date: dateVal,
+            amount: amountVal,
+            type: typeVal,
+            remainingBalance: remainingVal,
+            note: noteVal
+          };
+          showToast('Payment log updated');
+        }
+      } else {
+        paymentHistory.unshift({
+          id: 'log-' + Date.now(),
+          date: dateVal,
+          accountId: acc ? acc.id : '',
+          accountName: acc ? acc.name : 'Unknown Account',
+          apr: acc ? acc.apr : 0,
+          type: typeVal,
+          amount: amountVal,
+          remainingBalance: remainingVal,
+          note: noteVal || 'Manual historical log'
+        });
+        showToast('Added historical payment log');
+      }
+
+      saveState();
+      closeLogEntryModal();
+      renderHistory();
+    }
+
+    function deleteLogEntry(logId) {
+      paymentHistory = paymentHistory.filter(item => item.id !== logId);
+      saveState();
+      renderHistory();
+      showToast('Deleted payment log entry', 'warn');
+    }
+
+    // Dynamic Billing Rule Auto-Calculator inside Add/Edit Account Modal
+    function togglePrimeSpreadBox() {
+      const typeVal = document.getElementById('acc-type').value;
+      const spreadBox = document.getElementById('prime-spread-box');
+      if (!spreadBox) return;
+      if (typeVal === 'Line of Credit') {
+        spreadBox.classList.remove('hidden');
+        document.getElementById('modal-prime-display').textContent = `${currentPrimeRate.toFixed(2)}%`;
+        document.getElementById('modal-effective-apr-display').textContent = `${(parseFloat(document.getElementById('acc-apr').value) || 0).toFixed(2)}%`;
+      } else {
+        spreadBox.classList.add('hidden');
+      }
+    }
+
+    function onSpreadChange() {
+      const spread = parseFloat(document.getElementById('acc-prime-spread').value) || 0;
+      const effectiveApr = Math.max(0, +(currentPrimeRate + spread).toFixed(2));
+      document.getElementById('acc-apr').value = effectiveApr.toFixed(2);
+      document.getElementById('modal-effective-apr-display').textContent = `${effectiveApr.toFixed(2)}%`;
+      recalcModalMinimum();
+    }
+
+    function onAprOrSpreadInput() {
+      const apr = Math.max(0, parseFloat(document.getElementById('acc-apr').value) || 0);
+      if (document.getElementById('acc-type').value === 'Line of Credit') {
+        const inferredSpread = +(apr - currentPrimeRate).toFixed(2);
+        document.getElementById('acc-prime-spread').value = inferredSpread.toFixed(2);
+        document.getElementById('modal-effective-apr-display').textContent = `${apr.toFixed(2)}%`;
+      }
+      recalcModalMinimum();
+    }
+
+    function onAccountTypeChange() {
+      const typeVal = document.getElementById('acc-type').value;
+      const calcSelect = document.getElementById('acc-calc-method');
+      const minPctInput = document.getElementById('acc-min-pct');
+      const basisSelect = document.getElementById('acc-interest-basis');
+      const badge = document.getElementById('acc-rate-type-badge');
+
+      if (typeVal === 'Line of Credit') {
+        calcSelect.value = 'loc_interest_only';
+        minPctInput.value = '2.0';
+        basisSelect.value = 'Variable Prime';
+        badge.textContent = 'LOC: Daily Interest / No Grace Period';
+        const currentApr = parseFloat(document.getElementById('acc-apr').value) || 0;
+        document.getElementById('acc-prime-spread').value = +(currentApr - currentPrimeRate).toFixed(2);
+      } else if (typeVal === 'Installment Loan') {
+        calcSelect.value = 'fixed_custom';
+        minPctInput.value = '0';
+        basisSelect.value = 'Daily (365-day)';
+        badge.textContent = 'Loan: Fixed Amortized Payment';
+      } else {
+        calcSelect.value = 'cc_int_plus_pct';
+        minPctInput.value = '1.0';
+        basisSelect.value = 'Daily (365-day)';
+        badge.textContent = 'CC: 21-Day Grace on New Purchases';
+      }
+      togglePrimeSpreadBox();
+      recalcModalMinimum();
+    }
+
+    function recalcModalMinimum() {
+      const balance = Math.max(0, parseFloat(document.getElementById('acc-balance').value) || 0);
+      const apr = Math.max(0, parseFloat(document.getElementById('acc-apr').value) || 0);
+      const method = document.getElementById('acc-calc-method').value;
+      const minPct = Math.max(0, parseFloat(document.getElementById('acc-min-pct').value) || 0);
+      const monthlyFee = Math.max(0, parseFloat(document.getElementById('acc-monthly-fee').value) || 0);
+      const minDueField = document.getElementById('acc-min-due');
+
+      if (balance === 0) {
+        minDueField.value = '0.00';
+        return;
+      }
+
+      const monthlyInterest = balance * (apr / 100 / 12);
+      let calculated = 0;
+
+      if (method === 'loc_interest_only') {
+        calculated = monthlyInterest + monthlyFee;
+      } else if (method === 'loc_pct_balance') {
+        calculated = Math.max(monthlyInterest, balance * (minPct / 100)) + monthlyFee;
+      } else if (method === 'cc_int_plus_pct') {
+        calculated = Math.max(10, monthlyInterest + (balance * (minPct / 100))) + monthlyFee;
+      } else if (method === 'cc_percent') {
+        calculated = Math.max(10, balance * (minPct / 100)) + monthlyFee;
+      } else {
+        return;
+      }
+
+      minDueField.value = Math.min(balance, calculated).toFixed(2);
+    }
+
+    // Add / Edit Account Modal Logic
+    function openAddModal() {
+      document.getElementById('edit-acc-id').value = '';
+      document.getElementById('acc-modal-title').textContent = 'Add New Loan / Credit Card';
+      document.getElementById('acc-name').value = '';
+      document.getElementById('acc-type').value = 'Credit Card';
+      document.getElementById('acc-balance').value = '';
+      document.getElementById('acc-limit').value = '5000';
+      document.getElementById('acc-apr').value = '19.99';
+      document.getElementById('acc-calc-method').value = 'cc_int_plus_pct';
+      document.getElementById('acc-min-pct').value = '1.0';
+      document.getElementById('acc-interest-basis').value = 'Daily (365-day)';
+      document.getElementById('acc-monthly-fee').value = '0';
+      document.getElementById('acc-autopay').value = 'Manual Payment';
+      document.getElementById('acc-statement-day').value = '1';
+      document.getElementById('acc-last-amount').value = '0';
+      document.getElementById('acc-last-date').value = REFERENCE_DATE;
+      document.getElementById('acc-next-due').value = '2026-12-28';
+      document.getElementById('acc-min-due').value = '25.00';
+      document.getElementById('acc-note').value = '';
+      document.getElementById('delete-acc-btn').classList.add('hidden');
+      onAccountTypeChange();
+
+      const modal = document.getElementById('account-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function openEditModal(id) {
+      const acc = accounts.find(a => a.id === id);
+      if (!acc) return;
+
+      document.getElementById('edit-acc-id').value = acc.id;
+      document.getElementById('acc-modal-title').textContent = `Edit ${acc.name} & Billing Rules`;
+      document.getElementById('acc-name').value = acc.name;
+      document.getElementById('acc-type').value = acc.type || 'Credit Card';
+      document.getElementById('acc-balance').value = acc.balance.toFixed(2);
+      document.getElementById('acc-limit').value = (Number(acc.creditLimit) || 0).toFixed(2);
+      document.getElementById('acc-apr').value = acc.apr.toFixed(2);
+      const spreadVal = acc.primeSpread !== undefined ? Number(acc.primeSpread) : +(acc.apr - currentPrimeRate).toFixed(2);
+      document.getElementById('acc-prime-spread').value = spreadVal.toFixed(2);
+      document.getElementById('acc-calc-method').value = acc.calcMethod || (acc.type === 'Line of Credit' ? 'loc_interest_only' : 'cc_int_plus_pct');
+      document.getElementById('acc-min-pct').value = (acc.minPct !== undefined ? acc.minPct : 2.0);
+      document.getElementById('acc-interest-basis').value = acc.interestBasis || 'Daily (365-day)';
+      document.getElementById('acc-monthly-fee').value = (Number(acc.monthlyFee) || 0).toFixed(2);
+      document.getElementById('acc-autopay').value = acc.autoPay || 'Manual Payment';
+      document.getElementById('acc-statement-day').value = acc.statementDay || 1;
+      document.getElementById('acc-last-amount').value = acc.lastPaidAmount.toFixed(2);
+      document.getElementById('acc-last-date').value = acc.lastPaidDate;
+      document.getElementById('acc-next-due').value = acc.nextDueDate;
+      document.getElementById('acc-min-due').value = acc.minimumDue.toFixed(2);
+      document.getElementById('acc-note').value = acc.note || '';
+      document.getElementById('delete-acc-btn').classList.remove('hidden');
+
+      const badge = document.getElementById('acc-rate-type-badge');
+      badge.textContent = acc.type === 'Line of Credit'
+        ? 'LOC: Daily Interest / No Grace Period'
+        : acc.type === 'Installment Loan'
+          ? 'Loan: Fixed Amortized Payment'
+          : 'CC: 21-Day Grace on New Purchases';
+
+      togglePrimeSpreadBox();
+      const modal = document.getElementById('account-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeAccountModal() {
+      const modal = document.getElementById('account-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function saveAccountForm(e) {
+      e.preventDefault();
+      const id = document.getElementById('edit-acc-id').value;
+      const payload = {
+        name: document.getElementById('acc-name').value.trim(),
+        type: document.getElementById('acc-type').value,
+        balance: +(parseFloat(document.getElementById('acc-balance').value) || 0).toFixed(2),
+        creditLimit: +(parseFloat(document.getElementById('acc-limit').value) || 0).toFixed(2),
+        apr: +(parseFloat(document.getElementById('acc-apr').value) || 0).toFixed(2),
+        primeSpread: +(parseFloat(document.getElementById('acc-prime-spread').value) || 0).toFixed(2),
+        calcMethod: document.getElementById('acc-calc-method').value,
+        minPct: +(parseFloat(document.getElementById('acc-min-pct').value) || 0).toFixed(2),
+        interestBasis: document.getElementById('acc-interest-basis').value,
+        monthlyFee: +(parseFloat(document.getElementById('acc-monthly-fee').value) || 0).toFixed(2),
+        autoPay: document.getElementById('acc-autopay').value,
+        statementDay: parseInt(document.getElementById('acc-statement-day').value, 10) || 1,
+        lastPaidAmount: +(parseFloat(document.getElementById('acc-last-amount').value) || 0).toFixed(2),
+        lastPaidDate: document.getElementById('acc-last-date').value,
+        nextDueDate: document.getElementById('acc-next-due').value,
+        minimumDue: +(parseFloat(document.getElementById('acc-min-due').value) || 0).toFixed(2),
+        note: document.getElementById('acc-note').value.trim()
+      };
+
+      if (id) {
+        const idx = accounts.findIndex(a => a.id === id);
+        if (idx !== -1) {
+          accounts[idx] = { ...accounts[idx], ...payload };
+          showToast(`Updated ${payload.name}`);
+        }
+      } else {
+        accounts.push({
+          id: 'acc-' + Date.now(),
+          country: 'CA',
+          currency: 'CAD',
+          institution: 'Custom',
+          ...payload
+        });
+        showToast(`Added ${payload.name}`);
+      }
+
+      saveState();
+      closeAccountModal();
+      refreshAll();
+    }
+
+    // LOC Balance Transfer Simulator Modal
+    function openTransferSimulator() {
+      const sorted = getSortedAccounts().filter(a => a.balance > 0);
+      const locs = accounts.filter(a => a.type === 'Line of Credit' && (Number(a.creditLimit) || 0) > a.balance);
+      const fromSelect = document.getElementById('sim-from-acc');
+      const toSelect = document.getElementById('sim-to-acc');
+
+      fromSelect.innerHTML = '';
+      sorted.forEach(acc => {
+        const opt = document.createElement('option');
+        opt.value = acc.id;
+        opt.textContent = `${acc.name} (${acc.apr.toFixed(2)}% • Bal: ${formatNativeCurrency(acc.balance, acc.currency || 'CAD')})`;
+        fromSelect.appendChild(opt);
+      });
+
+      toSelect.innerHTML = '';
+      const targetPool = locs.length > 0 ? locs : sorted;
+      targetPool.forEach(acc => {
+        const avail = Math.max(0, (Number(acc.creditLimit) || 0) - acc.balance);
+        const opt = document.createElement('option');
+        opt.value = acc.id;
+        opt.textContent = `${acc.name} (${acc.apr.toFixed(2)}% • Avail: ${formatNativeCurrency(avail, acc.currency || 'CAD')})`;
+        toSelect.appendChild(opt);
+      });
+
+      if (sorted.length > 0) fromSelect.value = sorted[0].id;
+      if (targetPool.length > 0) toSelect.value = targetPool[targetPool.length - 1].id;
+
+      const fromAcc = accounts.find(a => a.id === fromSelect.value);
+      const toAcc = accounts.find(a => a.id === toSelect.value);
+      const maxAvail = toAcc ? Math.max(0, (Number(toAcc.creditLimit) || 0) - toAcc.balance) : 5000;
+      const defaultTransfer = fromAcc ? Math.min(fromAcc.balance, maxAvail || fromAcc.balance) : 1000;
+      document.getElementById('sim-amount').value = defaultTransfer.toFixed(2);
+      document.getElementById('sim-fee-pct').value = '0';
+
+      updateTransferSim();
+      const modal = document.getElementById('transfer-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeTransferSimulator() {
+      const modal = document.getElementById('transfer-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function updateTransferSim() {
+      const fromAcc = accounts.find(a => a.id === document.getElementById('sim-from-acc').value);
+      const toAcc = accounts.find(a => a.id === document.getElementById('sim-to-acc').value);
+      const amount = Math.max(0, parseFloat(document.getElementById('sim-amount').value) || 0);
+      const feePct = Math.max(0, parseFloat(document.getElementById('sim-fee-pct').value) || 0);
+      const box = document.getElementById('sim-result-box');
+
+      if (!fromAcc || !toAcc) return;
+      const oldMonthlyInt = amount * (fromAcc.apr / 100 / 12);
+      const newMonthlyInt = amount * (toAcc.apr / 100 / 12);
+      const monthlySavings = oldMonthlyInt - newMonthlyInt;
+      const annualSavings = monthlySavings * 12;
+      const upfrontFee = amount * (feePct / 100);
+      const netFirstYearSavings = annualSavings - upfrontFee;
+
+      box.innerHTML = `
+        <div class="flex justify-between">
+          <span class="text-slate-600">Current Interest on ${fromAcc.name} (${fromAcc.apr.toFixed(2)}%):</span>
+          <span class="font-bold text-rose-700 tabular-nums">${formatCurrency(oldMonthlyInt)} / mo</span>
+        </div>
+        <div class="flex justify-between">
+          <span class="text-slate-600">New Interest on ${toAcc.name} (${toAcc.apr.toFixed(2)}%):</span>
+          <span class="font-bold text-emerald-700 tabular-nums">${formatCurrency(newMonthlyInt)} / mo</span>
+        </div>
+        <div class="border-t border-emerald-200 pt-2 flex justify-between text-sm">
+          <span class="font-bold text-emerald-900">Net 12-Month Interest Savings:</span>
+          <span class="font-extrabold ${netFirstYearSavings >= 0 ? 'text-emerald-700' : 'text-rose-700'} tabular-nums">${formatCurrency(netFirstYearSavings)} / yr</span>
+        </div>
+        <p class="text-[11px] text-emerald-800 pt-1">Note: Lines of credit accrue daily simple interest immediately with no 21-day grace period, while still saving <strong>${formatCurrency(Math.max(0, monthlySavings))}/mo</strong> on the APR spread.</p>
+      `;
+    }
+
+    function deleteCurrentAccount() {
+      const id = document.getElementById('edit-acc-id').value;
+      const acc = accounts.find(a => a.id === id);
+      if (!acc) return;
+      accounts = accounts.filter(a => a.id !== id);
+      saveState();
+      closeAccountModal();
+      refreshAll();
+      showToast(`Removed ${acc.name}`, 'warn');
+    }
+
+    // Reset Modal Logic
+    function openResetModal() {
+      const modal = document.getElementById('reset-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeResetModal() {
+      const modal = document.getElementById('reset-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function confirmResetData() {
+      accounts = JSON.parse(JSON.stringify(DEFAULT_ACCOUNTS));
+      paymentHistory = JSON.parse(JSON.stringify(DEFAULT_PAYMENT_HISTORY));
+      saveState();
+      closeResetModal();
+      refreshAll();
+      showToast('Restored initial 6 Canadian accounts & logs');
+    }
+
+    // Export CSV & JSON + Import JSON Backup
+    function exportCSV() {
+      const sorted = getSortedAccounts();
+      const headers = ['Priority', 'Country', 'Currency', 'Account Name', 'Current Balance', 'APR (%)', 'Last Paid Amount', 'Last Paid Date', 'Next Due Date', 'Minimum Due'];
+      const rows = sorted.map((a, idx) => [
+        idx + 1,
+        a.country || 'CA',
+        a.currency || 'CAD',
+        `"${a.name.replace(/"/g, '""')}"`,
+        a.balance.toFixed(2),
+        a.apr.toFixed(2),
+        a.lastPaidAmount.toFixed(2),
+        a.lastPaidDate,
+        a.nextDueDate,
+        a.minimumDue.toFixed(2)
+      ]);
+      const csv = [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
+      triggerDownload(csv, 'multi-bank-debt-tracker-2026-12-05.csv', 'text/csv;charset=utf-8;');
+      showToast('Exported CSV summary');
+    }
+
+    function exportJSON() {
+      const data = JSON.stringify({
+        referenceDate: REFERENCE_DATE,
+        exportedAt: new Date().toISOString(),
+        primeRate: currentPrimeRate,
+        displayCurrency,
+        credentials,
+        accounts: getSortedAccounts(),
+        paymentHistory
+      }, null, 2);
+      triggerDownload(data, 'multi-bank-debt-tracker-backup-2026-12-05.json', 'application/json');
+      showToast('Exported full JSON backup');
+    }
+
+    function importJSON(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = async function (e) {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (!Array.isArray(parsed.accounts)) {
+            showToast('Invalid backup file format (missing accounts array)', 'warn');
+            return;
+          }
+          accounts = parsed.accounts;
+          paymentHistory = Array.isArray(parsed.paymentHistory) ? parsed.paymentHistory : [];
+
+          if (typeof parsed.primeRate === 'number' && !Number.isNaN(parsed.primeRate)) {
+            currentPrimeRate = parsed.primeRate;
+            localStorage.setItem(PRIME_RATE_KEY, String(currentPrimeRate));
+            const primeInput = document.getElementById('prime-rate-input');
+            if (primeInput) primeInput.value = currentPrimeRate.toFixed(2);
+          }
+
+          if (parsed.displayCurrency && FX_TO_CAD[parsed.displayCurrency]) {
+            displayCurrency = parsed.displayCurrency;
+            localStorage.setItem(DISPLAY_CURRENCY_KEY, displayCurrency);
+            const currSel = document.getElementById('display-currency-select');
+            if (currSel) currSel.value = displayCurrency;
+          }
+
+          if (parsed.credentials && parsed.credentials.username && parsed.credentials.password) {
+            credentials = parsed.credentials;
+            localStorage.setItem(AUTH_CREDS_KEY, JSON.stringify(credentials));
+            loadCredentials();
+          }
+
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(accounts));
+          localStorage.setItem(HISTORY_KEY, JSON.stringify(paymentHistory));
+          refreshAll();
+
+          const syncResult = await syncToCloudflareD1({
+            source: 'import',
+            versionNote: `Imported ${file.name}`
+          });
+
+          if (syncResult && syncResult.ok) {
+            showToast(`Imported & saved ${accounts.length} accounts & ${paymentHistory.length} logs to D1 (versioned)`);
+          } else {
+            showToast(`Imported locally, but database save failed (${syncResult?.error || 'unknown error'})`, 'warn');
+          }
+        } catch (err) {
+          showToast('Could not parse JSON backup file', 'warn');
+        } finally {
+          event.target.value = '';
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function openVersionHistoryModal() {
+      const modal = document.getElementById('version-history-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      loadVersionHistory();
+    }
+
+    function closeVersionHistoryModal() {
+      const modal = document.getElementById('version-history-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function escapeHTML(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    async function loadVersionHistory() {
+      const statusEl = document.getElementById('version-history-status');
+      const listEl = document.getElementById('version-history-list');
+      statusEl.textContent = 'Loading versions from Cloudflare D1...';
+      listEl.innerHTML = '';
+
+      if (window.location.protocol === 'file:') {
+        statusEl.textContent = 'Version history requires Cloudflare Pages / D1.';
+        return;
+      }
+
+      try {
+        const res = await fetch('/api/versions', { headers: { 'Accept': 'application/json' } });
+        const contentType = res.headers.get('content-type') || '';
+        if (!res.ok || !contentType.includes('application/json')) {
+          statusEl.textContent = `Failed to load versions (HTTP ${res.status})`;
+          return;
+        }
+        const data = await res.json();
+        const versions = Array.isArray(data.versions) ? data.versions : [];
+        statusEl.textContent = `${versions.length} saved version${versions.length === 1 ? '' : 's'} in D1`;
+
+        if (versions.length === 0) {
+          listEl.innerHTML = '<div class="text-xs text-slate-500 py-8 text-center border border-dashed border-slate-200 rounded-xl">No version snapshots yet. Import a JSON file or click "Save Snapshot Now".</div>';
+          return;
+        }
+
+        const badgeMap = {
+          import: 'bg-emerald-100 text-emerald-700',
+          restore: 'bg-amber-100 text-amber-700',
+          manual: 'bg-indigo-100 text-indigo-700',
+          reset: 'bg-rose-100 text-rose-700',
+          'auto-sync': 'bg-slate-100 text-slate-600'
+        };
+
+        listEl.innerHTML = versions.map((v, idx) => {
+          const dt = new Date(v.created_at).toLocaleString();
+          const badgeClass = badgeMap[v.source] || 'bg-slate-100 text-slate-600';
+          const safeNote = escapeHTML(v.note || (v.source === 'auto-sync' ? 'Periodic auto-save' : 'Snapshot'));
+          return `
+            <div class="flex items-center justify-between gap-3 p-3 rounded-xl border border-slate-200 hover:border-indigo-200 bg-slate-50/50">
+              <div class="min-w-0">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="text-xs font-bold text-slate-900">v${v.id}</span>
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase ${badgeClass}">${escapeHTML(v.source)}</span>
+                  ${idx === 0 ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-indigo-50 text-indigo-700">Latest</span>' : ''}
+                </div>
+                <p class="text-xs text-slate-700 font-medium mt-1 truncate">${safeNote}</p>
+                <p class="text-[11px] text-slate-500 mt-0.5">${dt} &bull; ${v.account_count} accounts &bull; ${v.history_count} logs</p>
+              </div>
+              <button onclick="restoreVersion(${v.id})" class="shrink-0 px-3 py-1.5 rounded-lg bg-white hover:bg-indigo-600 text-indigo-600 hover:text-white border border-indigo-200 text-xs font-semibold transition cursor-pointer">
+                Restore
+              </button>
+            </div>
+          `;
+        }).join('');
+      } catch (err) {
+        statusEl.textContent = `Error loading versions: ${err.message}`;
+      }
+    }
+
+    async function createManualSnapshot() {
+      const note = prompt('Optional note for this snapshot:', 'Manual backup') ?? '';
+      const result = await syncToCloudflareD1({
+        source: 'manual',
+        versionNote: note.trim() || 'Manual snapshot'
+      });
+      if (result && result.ok) {
+        showToast('Saved new database version snapshot');
+        loadVersionHistory();
+      } else {
+        showToast(`Failed to save snapshot (${result?.error || 'unknown error'})`, 'warn');
+      }
+    }
+
+    async function restoreVersion(versionId) {
+      if (!confirm(`Restore database to version v${versionId}? Current state will be preserved as an earlier version.`)) return;
+      try {
+        const res = await fetch('/api/versions', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ versionId })
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok || !data.payload) {
+          showToast(`Restore failed: ${data.error || 'HTTP ' + res.status}`, 'warn');
+          return;
+        }
+        const p = data.payload;
+        accounts = Array.isArray(p.accounts) ? p.accounts : accounts;
+        paymentHistory = Array.isArray(p.paymentHistory) ? p.paymentHistory : paymentHistory;
+        if (typeof p.primeRate === 'number') {
+          currentPrimeRate = p.primeRate;
+          localStorage.setItem(PRIME_RATE_KEY, String(currentPrimeRate));
+          const primeInput = document.getElementById('prime-rate-input');
+          if (primeInput) primeInput.value = currentPrimeRate.toFixed(2);
+        }
+        if (p.displayCurrency && FX_TO_CAD[p.displayCurrency]) {
+          displayCurrency = p.displayCurrency;
+          localStorage.setItem(DISPLAY_CURRENCY_KEY, displayCurrency);
+          const currSel = document.getElementById('display-currency-select');
+          if (currSel) currSel.value = displayCurrency;
+        }
+        if (p.credentials && p.credentials.username && p.credentials.password) {
+          credentials = { ...DEFAULT_CREDENTIALS, ...p.credentials };
+          localStorage.setItem(AUTH_CREDS_KEY, JSON.stringify(credentials));
+          loadCredentials();
+        }
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(accounts));
+        localStorage.setItem(HISTORY_KEY, JSON.stringify(paymentHistory));
+        refreshAll();
+        updateCloudSyncBadge(true);
+        showToast(`Restored database to v${versionId}`);
+        loadVersionHistory();
+      } catch (err) {
+        showToast(`Restore failed: ${err.message}`, 'warn');
+      }
+    }
+
+    function triggerDownload(content, filename, mimeType) {
+      const blob = new Blob([content], { type: mimeType });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    // Master Refresh
+    function refreshAll() {
+      updatePrimeSummaryBanner();
+      renderKPIs();
+      renderBlindSpotAlerts();
+      renderAllocator();
+      renderAccounts();
+      populateAccountDropdowns();
+      renderHistory();
+      renderBankDirectory();
+    }
+
+    window.onload = function () {
+      const savedCurr = localStorage.getItem(DISPLAY_CURRENCY_KEY);
+      if (savedCurr && FX_TO_CAD[savedCurr]) {
+        displayCurrency = savedCurr;
+        const currSel = document.getElementById('display-currency-select');
+        if (currSel) currSel.value = displayCurrency;
+      }
+      loadPrimeRate();
+      loadState();
+      checkSessionAuth();
+      refreshAll();
+      hydrateFromCloudflareD1();
+    };
+  </script>
+</body>
+</html>
