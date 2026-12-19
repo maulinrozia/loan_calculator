@@ -4,10 +4,11 @@ param(
   [string]$Branch = "main"
 )
 
-$ErrorActionPreference = "Stop"
+$ErrorActionPreference = "Continue"
+$scriptDir = if ($PSScriptRoot) { $PSScriptRoot } else { (Get-Location).Path }
 
 Write-Host "==> Checking Wrangler & Cloudflare authentication..." -ForegroundColor Cyan
-npx --yes wrangler whoami 2>$null | Out-Null
+npx --yes wrangler whoami 2>&1 | Out-Null
 if ($LASTEXITCODE -ne 0) {
   Write-Host "Not logged in to Cloudflare. Opening wrangler login..." -ForegroundColor Yellow
   npx --yes wrangler login
@@ -53,17 +54,18 @@ binding = "DB"
 database_name = "$DbName"
 database_id = "$dbId"
 "@
-[IO.File]::WriteAllText((Join-Path $PSScriptRoot "wrangler.toml"), $wranglerToml)
+[IO.File]::WriteAllText((Join-Path $scriptDir "wrangler.toml"), $wranglerToml)
 
 Write-Host "==> Applying schema.sql to remote D1 database '$DbName'..." -ForegroundColor Cyan
-npx --yes wrangler d1 execute $DbName --remote --file="$PSScriptRoot\schema.sql"
+$schemaPath = Join-Path $scriptDir "schema.sql"
+npx --yes wrangler d1 execute $DbName --remote --file="$schemaPath"
 if ($LASTEXITCODE -ne 0) { throw "Failed to apply schema.sql to D1." }
 
 Write-Host "==> Ensuring Cloudflare Pages project '$ProjectName' exists..." -ForegroundColor Cyan
 npx --yes wrangler pages project create $ProjectName --production-branch=$Branch 2>$null | Out-Null
 
 Write-Host "==> Deploying to Cloudflare Pages..." -ForegroundColor Cyan
-npx --yes wrangler pages deploy $PSScriptRoot --project-name=$ProjectName --branch=$Branch
+npx --yes wrangler pages deploy $scriptDir --project-name=$ProjectName --branch=$Branch
 if ($LASTEXITCODE -ne 0) { throw "Cloudflare Pages deploy failed." }
 
 Write-Host ""
