@@ -74,6 +74,82 @@
     </div>
   </div>
 
+  <!-- Modal: Adjust Balance (Add Charge / Draw / Credit / Set Statement Balance) -->
+  <div id="adjust-balance-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 max-w-md w-full p-6 shadow-xl space-y-4">
+      <div class="flex items-start justify-between">
+        <div>
+          <span class="text-xs font-semibold uppercase tracking-wider text-rose-600">Balance Adjustment</span>
+          <h3 id="adj-modal-title" class="text-lg font-bold text-slate-900 mt-0.5">Account Name</h3>
+          <p id="adj-modal-subtitle" class="text-xs text-slate-500 mt-0.5">Current Balance: $0.00</p>
+        </div>
+        <button onclick="closeAdjustBalanceModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 cursor-pointer">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <form onsubmit="submitBalanceAdjustment(event)" class="space-y-4">
+        <input type="hidden" id="adj-account-id" />
+        <input type="hidden" id="adj-mode" value="add" />
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1.5">Adjustment Type</label>
+          <div class="grid grid-cols-3 gap-1.5 p-1 rounded-xl bg-slate-100 border border-slate-200">
+            <button type="button" id="adj-mode-add" onclick="setAdjustMode('add')" class="py-1.5 px-2 rounded-lg bg-rose-600 text-white text-xs font-semibold transition cursor-pointer">+ Add Debt</button>
+            <button type="button" id="adj-mode-credit" onclick="setAdjustMode('credit')" class="py-1.5 px-2 rounded-lg text-slate-700 hover:bg-white text-xs font-semibold transition cursor-pointer">- Credit</button>
+            <button type="button" id="adj-mode-set" onclick="setAdjustMode('set')" class="py-1.5 px-2 rounded-lg text-slate-700 hover:bg-white text-xs font-semibold transition cursor-pointer">= Set New</button>
+          </div>
+        </div>
+
+        <div>
+          <label id="adj-amount-label" for="adj-amount" class="block text-xs font-semibold text-slate-700 mb-1">Amount to Add to Balance (+Debt)</label>
+          <div class="relative">
+            <span class="absolute inset-y-0 left-3 flex items-center text-slate-400 font-bold">$</span>
+            <input id="adj-amount" type="number" step="0.01" min="0" required oninput="updateAdjustPreview()" class="w-full pl-7 pr-3 py-2.5 rounded-xl border border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none font-bold text-slate-900 tabular-nums" />
+          </div>
+          <div id="adj-preview" class="mt-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-600 flex items-center justify-between">
+            <span>New Balance:</span>
+            <span id="adj-preview-value" class="font-bold text-slate-900 tabular-nums">$0.00</span>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="adj-date" class="block text-xs font-semibold text-slate-700 mb-1">Date</label>
+            <input id="adj-date" type="date" required class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:border-indigo-500 outline-none text-sm text-slate-900" />
+          </div>
+          <div>
+            <label for="adj-category" class="block text-xs font-semibold text-slate-700 mb-1">Reason / Category</label>
+            <select id="adj-category" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white focus:border-indigo-500 outline-none text-sm text-slate-900">
+              <option value="New Charge (+Debt)">New Charge (+Debt)</option>
+              <option value="LOC Draw (+Debt)">LOC Draw (+Debt)</option>
+              <option value="Interest / Fee (+Debt)">Interest / Fee (+Debt)</option>
+              <option value="Balance Increase (+Debt)">Balance Increase (+Debt)</option>
+              <option value="Credit / Refund (-Debt)">Credit / Refund (-Debt)</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label for="adj-note" class="block text-xs font-semibold text-slate-700 mb-1">Optional Note</label>
+          <input id="adj-note" type="text" placeholder="e.g., Statement balance after 2 weeks / groceries / cash advance" class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:border-indigo-500 outline-none text-sm text-slate-900" />
+        </div>
+
+        <label class="flex items-center gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer">
+          <input id="adj-recalc-min" type="checkbox" checked class="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500" />
+          <span class="text-xs font-medium text-slate-700">Recalculate minimum payment from billing rules</span>
+        </label>
+
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button type="button" onclick="closeAdjustBalanceModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-sm font-medium text-slate-700 hover:bg-slate-50 cursor-pointer">Cancel</button>
+          <button type="submit" id="adj-submit-btn" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold shadow-xs cursor-pointer">Save Adjustment</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- Protected App Container -->
   <div id="app-shell" class="hidden">
 
@@ -699,6 +775,82 @@
     </div>
   </div>
 
+  <!-- Modal: Adjust Balance (Add Charge / Draw / Credit / Set Statement Balance) -->
+  <div id="adjust-balance-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 max-w-md w-full p-6 shadow-xl space-y-4">
+      <div class="flex items-start justify-between">
+        <div>
+          <span class="text-xs font-semibold uppercase tracking-wider text-rose-600">Balance Adjustment</span>
+          <h3 id="adj-modal-title" class="text-lg font-bold text-slate-900 mt-0.5">Account Name</h3>
+          <p id="adj-modal-subtitle" class="text-xs text-slate-500 mt-0.5">Current Balance: $0.00</p>
+        </div>
+        <button onclick="closeAdjustBalanceModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 cursor-pointer">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <form onsubmit="submitBalanceAdjustment(event)" class="space-y-4">
+        <input type="hidden" id="adj-account-id" />
+        <input type="hidden" id="adj-mode" value="add" />
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1.5">Adjustment Type</label>
+          <div class="grid grid-cols-3 gap-1.5 p-1 rounded-xl bg-slate-100 border border-slate-200">
+            <button type="button" id="adj-mode-add" onclick="setAdjustMode('add')" class="py-1.5 px-2 rounded-lg bg-rose-600 text-white text-xs font-semibold transition cursor-pointer">+ Add Debt</button>
+            <button type="button" id="adj-mode-credit" onclick="setAdjustMode('credit')" class="py-1.5 px-2 rounded-lg text-slate-700 hover:bg-white text-xs font-semibold transition cursor-pointer">- Credit</button>
+            <button type="button" id="adj-mode-set" onclick="setAdjustMode('set')" class="py-1.5 px-2 rounded-lg text-slate-700 hover:bg-white text-xs font-semibold transition cursor-pointer">= Set New</button>
+          </div>
+        </div>
+
+        <div>
+          <label id="adj-amount-label" for="adj-amount" class="block text-xs font-semibold text-slate-700 mb-1">Amount to Add to Balance (+Debt)</label>
+          <div class="relative">
+            <span class="absolute inset-y-0 left-3 flex items-center text-slate-400 font-bold">$</span>
+            <input id="adj-amount" type="number" step="0.01" min="0" required oninput="updateAdjustPreview()" class="w-full pl-7 pr-3 py-2.5 rounded-xl border border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none font-bold text-slate-900 tabular-nums" />
+          </div>
+          <div id="adj-preview" class="mt-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-600 flex items-center justify-between">
+            <span>New Balance:</span>
+            <span id="adj-preview-value" class="font-bold text-slate-900 tabular-nums">$0.00</span>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="adj-date" class="block text-xs font-semibold text-slate-700 mb-1">Date</label>
+            <input id="adj-date" type="date" required class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:border-indigo-500 outline-none text-sm text-slate-900" />
+          </div>
+          <div>
+            <label for="adj-category" class="block text-xs font-semibold text-slate-700 mb-1">Reason / Category</label>
+            <select id="adj-category" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white focus:border-indigo-500 outline-none text-sm text-slate-900">
+              <option value="New Charge (+Debt)">New Charge (+Debt)</option>
+              <option value="LOC Draw (+Debt)">LOC Draw (+Debt)</option>
+              <option value="Interest / Fee (+Debt)">Interest / Fee (+Debt)</option>
+              <option value="Balance Increase (+Debt)">Balance Increase (+Debt)</option>
+              <option value="Credit / Refund (-Debt)">Credit / Refund (-Debt)</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label for="adj-note" class="block text-xs font-semibold text-slate-700 mb-1">Optional Note</label>
+          <input id="adj-note" type="text" placeholder="e.g., Statement balance after 2 weeks / groceries / cash advance" class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:border-indigo-500 outline-none text-sm text-slate-900" />
+        </div>
+
+        <label class="flex items-center gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer">
+          <input id="adj-recalc-min" type="checkbox" checked class="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500" />
+          <span class="text-xs font-medium text-slate-700">Recalculate minimum payment from billing rules</span>
+        </label>
+
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button type="button" onclick="closeAdjustBalanceModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-sm font-medium text-slate-700 hover:bg-slate-50 cursor-pointer">Cancel</button>
+          <button type="submit" id="adj-submit-btn" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold shadow-xs cursor-pointer">Save Adjustment</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- Modal: Add / Edit Account (Expanded with Billing & Interest Rules) -->
   <div id="account-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4 overflow-y-auto">
     <div class="bg-white rounded-2xl border border-slate-200 max-w-xl w-full p-6 shadow-xl space-y-4 my-8">
@@ -842,6 +994,82 @@
             <button type="button" onclick="closeAccountModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-sm font-medium text-slate-700 hover:bg-slate-50 cursor-pointer">Cancel</button>
             <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold cursor-pointer">Save Account</button>
           </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Adjust Balance (Add Charge / Draw / Credit / Set Statement Balance) -->
+  <div id="adjust-balance-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 max-w-md w-full p-6 shadow-xl space-y-4">
+      <div class="flex items-start justify-between">
+        <div>
+          <span class="text-xs font-semibold uppercase tracking-wider text-rose-600">Balance Adjustment</span>
+          <h3 id="adj-modal-title" class="text-lg font-bold text-slate-900 mt-0.5">Account Name</h3>
+          <p id="adj-modal-subtitle" class="text-xs text-slate-500 mt-0.5">Current Balance: $0.00</p>
+        </div>
+        <button onclick="closeAdjustBalanceModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 cursor-pointer">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <form onsubmit="submitBalanceAdjustment(event)" class="space-y-4">
+        <input type="hidden" id="adj-account-id" />
+        <input type="hidden" id="adj-mode" value="add" />
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1.5">Adjustment Type</label>
+          <div class="grid grid-cols-3 gap-1.5 p-1 rounded-xl bg-slate-100 border border-slate-200">
+            <button type="button" id="adj-mode-add" onclick="setAdjustMode('add')" class="py-1.5 px-2 rounded-lg bg-rose-600 text-white text-xs font-semibold transition cursor-pointer">+ Add Debt</button>
+            <button type="button" id="adj-mode-credit" onclick="setAdjustMode('credit')" class="py-1.5 px-2 rounded-lg text-slate-700 hover:bg-white text-xs font-semibold transition cursor-pointer">- Credit</button>
+            <button type="button" id="adj-mode-set" onclick="setAdjustMode('set')" class="py-1.5 px-2 rounded-lg text-slate-700 hover:bg-white text-xs font-semibold transition cursor-pointer">= Set New</button>
+          </div>
+        </div>
+
+        <div>
+          <label id="adj-amount-label" for="adj-amount" class="block text-xs font-semibold text-slate-700 mb-1">Amount to Add to Balance (+Debt)</label>
+          <div class="relative">
+            <span class="absolute inset-y-0 left-3 flex items-center text-slate-400 font-bold">$</span>
+            <input id="adj-amount" type="number" step="0.01" min="0" required oninput="updateAdjustPreview()" class="w-full pl-7 pr-3 py-2.5 rounded-xl border border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none font-bold text-slate-900 tabular-nums" />
+          </div>
+          <div id="adj-preview" class="mt-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-600 flex items-center justify-between">
+            <span>New Balance:</span>
+            <span id="adj-preview-value" class="font-bold text-slate-900 tabular-nums">$0.00</span>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="adj-date" class="block text-xs font-semibold text-slate-700 mb-1">Date</label>
+            <input id="adj-date" type="date" required class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:border-indigo-500 outline-none text-sm text-slate-900" />
+          </div>
+          <div>
+            <label for="adj-category" class="block text-xs font-semibold text-slate-700 mb-1">Reason / Category</label>
+            <select id="adj-category" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white focus:border-indigo-500 outline-none text-sm text-slate-900">
+              <option value="New Charge (+Debt)">New Charge (+Debt)</option>
+              <option value="LOC Draw (+Debt)">LOC Draw (+Debt)</option>
+              <option value="Interest / Fee (+Debt)">Interest / Fee (+Debt)</option>
+              <option value="Balance Increase (+Debt)">Balance Increase (+Debt)</option>
+              <option value="Credit / Refund (-Debt)">Credit / Refund (-Debt)</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label for="adj-note" class="block text-xs font-semibold text-slate-700 mb-1">Optional Note</label>
+          <input id="adj-note" type="text" placeholder="e.g., Statement balance after 2 weeks / groceries / cash advance" class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:border-indigo-500 outline-none text-sm text-slate-900" />
+        </div>
+
+        <label class="flex items-center gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer">
+          <input id="adj-recalc-min" type="checkbox" checked class="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500" />
+          <span class="text-xs font-medium text-slate-700">Recalculate minimum payment from billing rules</span>
+        </label>
+
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button type="button" onclick="closeAdjustBalanceModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-sm font-medium text-slate-700 hover:bg-slate-50 cursor-pointer">Cancel</button>
+          <button type="submit" id="adj-submit-btn" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold shadow-xs cursor-pointer">Save Adjustment</button>
         </div>
       </form>
     </div>
@@ -1086,6 +1314,82 @@
     </div>
   </div>
 
+  <!-- Modal: Adjust Balance (Add Charge / Draw / Credit / Set Statement Balance) -->
+  <div id="adjust-balance-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 max-w-md w-full p-6 shadow-xl space-y-4">
+      <div class="flex items-start justify-between">
+        <div>
+          <span class="text-xs font-semibold uppercase tracking-wider text-rose-600">Balance Adjustment</span>
+          <h3 id="adj-modal-title" class="text-lg font-bold text-slate-900 mt-0.5">Account Name</h3>
+          <p id="adj-modal-subtitle" class="text-xs text-slate-500 mt-0.5">Current Balance: $0.00</p>
+        </div>
+        <button onclick="closeAdjustBalanceModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 cursor-pointer">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <form onsubmit="submitBalanceAdjustment(event)" class="space-y-4">
+        <input type="hidden" id="adj-account-id" />
+        <input type="hidden" id="adj-mode" value="add" />
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1.5">Adjustment Type</label>
+          <div class="grid grid-cols-3 gap-1.5 p-1 rounded-xl bg-slate-100 border border-slate-200">
+            <button type="button" id="adj-mode-add" onclick="setAdjustMode('add')" class="py-1.5 px-2 rounded-lg bg-rose-600 text-white text-xs font-semibold transition cursor-pointer">+ Add Debt</button>
+            <button type="button" id="adj-mode-credit" onclick="setAdjustMode('credit')" class="py-1.5 px-2 rounded-lg text-slate-700 hover:bg-white text-xs font-semibold transition cursor-pointer">- Credit</button>
+            <button type="button" id="adj-mode-set" onclick="setAdjustMode('set')" class="py-1.5 px-2 rounded-lg text-slate-700 hover:bg-white text-xs font-semibold transition cursor-pointer">= Set New</button>
+          </div>
+        </div>
+
+        <div>
+          <label id="adj-amount-label" for="adj-amount" class="block text-xs font-semibold text-slate-700 mb-1">Amount to Add to Balance (+Debt)</label>
+          <div class="relative">
+            <span class="absolute inset-y-0 left-3 flex items-center text-slate-400 font-bold">$</span>
+            <input id="adj-amount" type="number" step="0.01" min="0" required oninput="updateAdjustPreview()" class="w-full pl-7 pr-3 py-2.5 rounded-xl border border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none font-bold text-slate-900 tabular-nums" />
+          </div>
+          <div id="adj-preview" class="mt-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-600 flex items-center justify-between">
+            <span>New Balance:</span>
+            <span id="adj-preview-value" class="font-bold text-slate-900 tabular-nums">$0.00</span>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="adj-date" class="block text-xs font-semibold text-slate-700 mb-1">Date</label>
+            <input id="adj-date" type="date" required class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:border-indigo-500 outline-none text-sm text-slate-900" />
+          </div>
+          <div>
+            <label for="adj-category" class="block text-xs font-semibold text-slate-700 mb-1">Reason / Category</label>
+            <select id="adj-category" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white focus:border-indigo-500 outline-none text-sm text-slate-900">
+              <option value="New Charge (+Debt)">New Charge (+Debt)</option>
+              <option value="LOC Draw (+Debt)">LOC Draw (+Debt)</option>
+              <option value="Interest / Fee (+Debt)">Interest / Fee (+Debt)</option>
+              <option value="Balance Increase (+Debt)">Balance Increase (+Debt)</option>
+              <option value="Credit / Refund (-Debt)">Credit / Refund (-Debt)</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label for="adj-note" class="block text-xs font-semibold text-slate-700 mb-1">Optional Note</label>
+          <input id="adj-note" type="text" placeholder="e.g., Statement balance after 2 weeks / groceries / cash advance" class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:border-indigo-500 outline-none text-sm text-slate-900" />
+        </div>
+
+        <label class="flex items-center gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer">
+          <input id="adj-recalc-min" type="checkbox" checked class="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500" />
+          <span class="text-xs font-medium text-slate-700">Recalculate minimum payment from billing rules</span>
+        </label>
+
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button type="button" onclick="closeAdjustBalanceModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-sm font-medium text-slate-700 hover:bg-slate-50 cursor-pointer">Cancel</button>
+          <button type="submit" id="adj-submit-btn" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold shadow-xs cursor-pointer">Save Adjustment</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- Modal: Database Version History -->
   <div id="version-history-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
     <div class="bg-white rounded-2xl border border-slate-200 max-w-2xl w-full p-6 shadow-xl space-y-4 max-h-[85vh] flex flex-col">
@@ -1169,6 +1473,82 @@
         <div class="flex justify-end gap-2 pt-2">
           <button type="button" onclick="closeLogEntryModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-sm font-medium text-slate-700 hover:bg-slate-50 cursor-pointer">Cancel</button>
           <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold cursor-pointer">Save Log</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Adjust Balance (Add Charge / Draw / Credit / Set Statement Balance) -->
+  <div id="adjust-balance-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 max-w-md w-full p-6 shadow-xl space-y-4">
+      <div class="flex items-start justify-between">
+        <div>
+          <span class="text-xs font-semibold uppercase tracking-wider text-rose-600">Balance Adjustment</span>
+          <h3 id="adj-modal-title" class="text-lg font-bold text-slate-900 mt-0.5">Account Name</h3>
+          <p id="adj-modal-subtitle" class="text-xs text-slate-500 mt-0.5">Current Balance: $0.00</p>
+        </div>
+        <button onclick="closeAdjustBalanceModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 cursor-pointer">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <form onsubmit="submitBalanceAdjustment(event)" class="space-y-4">
+        <input type="hidden" id="adj-account-id" />
+        <input type="hidden" id="adj-mode" value="add" />
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1.5">Adjustment Type</label>
+          <div class="grid grid-cols-3 gap-1.5 p-1 rounded-xl bg-slate-100 border border-slate-200">
+            <button type="button" id="adj-mode-add" onclick="setAdjustMode('add')" class="py-1.5 px-2 rounded-lg bg-rose-600 text-white text-xs font-semibold transition cursor-pointer">+ Add Debt</button>
+            <button type="button" id="adj-mode-credit" onclick="setAdjustMode('credit')" class="py-1.5 px-2 rounded-lg text-slate-700 hover:bg-white text-xs font-semibold transition cursor-pointer">- Credit</button>
+            <button type="button" id="adj-mode-set" onclick="setAdjustMode('set')" class="py-1.5 px-2 rounded-lg text-slate-700 hover:bg-white text-xs font-semibold transition cursor-pointer">= Set New</button>
+          </div>
+        </div>
+
+        <div>
+          <label id="adj-amount-label" for="adj-amount" class="block text-xs font-semibold text-slate-700 mb-1">Amount to Add to Balance (+Debt)</label>
+          <div class="relative">
+            <span class="absolute inset-y-0 left-3 flex items-center text-slate-400 font-bold">$</span>
+            <input id="adj-amount" type="number" step="0.01" min="0" required oninput="updateAdjustPreview()" class="w-full pl-7 pr-3 py-2.5 rounded-xl border border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none font-bold text-slate-900 tabular-nums" />
+          </div>
+          <div id="adj-preview" class="mt-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-600 flex items-center justify-between">
+            <span>New Balance:</span>
+            <span id="adj-preview-value" class="font-bold text-slate-900 tabular-nums">$0.00</span>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="adj-date" class="block text-xs font-semibold text-slate-700 mb-1">Date</label>
+            <input id="adj-date" type="date" required class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:border-indigo-500 outline-none text-sm text-slate-900" />
+          </div>
+          <div>
+            <label for="adj-category" class="block text-xs font-semibold text-slate-700 mb-1">Reason / Category</label>
+            <select id="adj-category" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white focus:border-indigo-500 outline-none text-sm text-slate-900">
+              <option value="New Charge (+Debt)">New Charge (+Debt)</option>
+              <option value="LOC Draw (+Debt)">LOC Draw (+Debt)</option>
+              <option value="Interest / Fee (+Debt)">Interest / Fee (+Debt)</option>
+              <option value="Balance Increase (+Debt)">Balance Increase (+Debt)</option>
+              <option value="Credit / Refund (-Debt)">Credit / Refund (-Debt)</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label for="adj-note" class="block text-xs font-semibold text-slate-700 mb-1">Optional Note</label>
+          <input id="adj-note" type="text" placeholder="e.g., Statement balance after 2 weeks / groceries / cash advance" class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:border-indigo-500 outline-none text-sm text-slate-900" />
+        </div>
+
+        <label class="flex items-center gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer">
+          <input id="adj-recalc-min" type="checkbox" checked class="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500" />
+          <span class="text-xs font-medium text-slate-700">Recalculate minimum payment from billing rules</span>
+        </label>
+
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button type="button" onclick="closeAdjustBalanceModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-sm font-medium text-slate-700 hover:bg-slate-50 cursor-pointer">Cancel</button>
+          <button type="submit" id="adj-submit-btn" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold shadow-xs cursor-pointer">Save Adjustment</button>
         </div>
       </form>
     </div>
@@ -2626,9 +3006,12 @@
             ${acc.note ? `<p class="text-xs text-slate-500 italic truncate" title="${acc.note.replace(/"/g, '&quot;')}">${acc.note}</p>` : ''}
           </div>
 
-          <div class="pt-2 border-t border-slate-100 flex items-center gap-2">
+          <div class="pt-2 border-t border-slate-100 flex items-center gap-2 flex-wrap">
             <button onclick="openPaymentModal('${acc.id}')" class="flex-1 py-2 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-xs transition cursor-pointer">
               Log Payment ${recAmt > 0 ? `(${formatNativeCurrency(recAmt, curr)})` : ''}
+            </button>
+            <button onclick="openAdjustBalanceModal('${acc.id}')" class="py-2 px-3 rounded-xl border border-rose-200 bg-rose-50/70 hover:bg-rose-100 text-rose-700 text-xs font-semibold transition cursor-pointer" title="Add new charge/draw, apply credit, or set new balance">
+              + / - Balance
             </button>
             <button onclick="openEditModal('${acc.id}')" class="py-2 px-3 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold transition cursor-pointer" title="Edit Account & Billing Rules">
               Rules / Edit
@@ -2713,7 +3096,11 @@
       document.getElementById('history-count-badge').textContent = `${paymentHistory.length} total logs`;
       document.getElementById('history-filtered-count').textContent = `${filteredLogs.length} payment${filteredLogs.length === 1 ? '' : 's'}`;
 
-      const filteredSum = filteredLogs.reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
+      const filteredSum = filteredLogs.reduce((sum, item) => {
+        const t = (item.type || '').toLowerCase();
+        const isDebt = item.entryKind === 'debt' || t.includes('+debt') || t.includes('charge') || t.includes('draw') || t.includes('interest') || t.includes('fee') || t.includes('increase');
+        return isDebt ? sum : sum + (Number(item.amount) || 0);
+      }, 0);
       document.getElementById('history-filtered-sum').textContent = formatCurrency(filteredSum);
       document.getElementById('history-latest-date').textContent = filteredLogs.length > 0
         ? formatDisplayDate(filteredLogs[0].date)
@@ -2735,7 +3122,15 @@
       filteredLogs.forEach(entry => {
         const logId = entry.id || '';
         const typeLabel = entry.type || 'Regular Payment';
-        const typeBadge = typeLabel.includes('Avalanche') || typeLabel.includes('Full')
+        const lowerType = typeLabel.toLowerCase();
+        const isDebt = entry.entryKind === 'debt' || lowerType.includes('+debt') || lowerType.includes('charge') || lowerType.includes('draw') || lowerType.includes('interest') || lowerType.includes('fee') || lowerType.includes('increase');
+        const isCredit = !isDebt && (entry.entryKind === 'credit' || lowerType.includes('credit') || lowerType.includes('refund'));
+
+        const typeBadge = isDebt
+          ? 'bg-rose-50 text-rose-700 border-rose-200'
+          : isCredit
+          ? 'bg-sky-50 text-sky-700 border-sky-200'
+          : (typeLabel.includes('Avalanche') || typeLabel.includes('Full'))
           ? 'bg-indigo-50 text-indigo-700 border-indigo-200'
           : 'bg-slate-100 text-slate-700 border-slate-200';
 
@@ -2747,6 +3142,22 @@
           : Math.min(amt, +(prevBal * (apr / 100 / 12)).toFixed(2));
         const estPrin = Math.max(0, +(amt - estInt).toFixed(2));
 
+        const amountCellHtml = isDebt
+          ? `<td class="py-3 px-4 font-bold text-rose-600 tabular-nums whitespace-nowrap">+${formatCurrency(amt)} <span class="text-[10px] font-semibold uppercase">(+Debt)</span></td>`
+          : isCredit
+          ? `<td class="py-3 px-4 font-bold text-sky-600 tabular-nums whitespace-nowrap">-${formatCurrency(amt)} <span class="text-[10px] font-semibold uppercase">(Credit)</span></td>`
+          : `<td class="py-3 px-4 font-bold text-emerald-600 tabular-nums whitespace-nowrap">-${formatCurrency(amt)} <span class="text-[10px] font-semibold uppercase">(Paid)</span></td>`;
+
+        const splitCellHtml = isDebt
+          ? `<td class="py-3 px-4 text-xs tabular-nums whitespace-nowrap text-rose-600 font-semibold">+${formatCurrency(amt)} added to debt</td>`
+          : isCredit
+          ? `<td class="py-3 px-4 text-xs tabular-nums whitespace-nowrap text-sky-700 font-semibold">-${formatCurrency(amt)} credit applied</td>`
+          : `<td class="py-3 px-4 text-xs tabular-nums whitespace-nowrap">
+               <span class="text-emerald-700 font-semibold">${formatCurrency(estPrin)} prin</span>
+               <span class="text-slate-400"> / </span>
+               <span class="text-rose-600">${formatCurrency(estInt)} int</span>
+             </td>`;
+
         const tr = document.createElement('tr');
         tr.className = 'hover:bg-slate-50/80 transition';
         tr.innerHTML = `
@@ -2755,12 +3166,8 @@
           <td class="py-3 px-4 whitespace-nowrap">
             <span class="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-semibold border ${typeBadge}">${typeLabel}</span>
           </td>
-          <td class="py-3 px-4 font-bold text-emerald-600 tabular-nums whitespace-nowrap">+${formatCurrency(amt)}</td>
-          <td class="py-3 px-4 text-xs tabular-nums whitespace-nowrap">
-            <span class="text-emerald-700 font-semibold">${formatCurrency(estPrin)} prin</span>
-            <span class="text-slate-400"> / </span>
-            <span class="text-rose-600">${formatCurrency(estInt)} int</span>
-          </td>
+          ${amountCellHtml}
+          ${splitCellHtml}
           <td class="py-3 px-4 font-semibold text-slate-700 tabular-nums whitespace-nowrap">${formatCurrency(entry.remainingBalance)}</td>
           <td class="py-3 px-4 text-xs text-slate-500 max-w-xs truncate" title="${(entry.note || '').replace(/"/g, '&quot;')}">${entry.note || '—'}</td>
           <td class="py-3 pl-4 text-right whitespace-nowrap space-x-2">
@@ -2852,6 +3259,178 @@
       closePaymentModal();
       refreshAll();
       showToast(`Logged ${formatNativeCurrency(amount, acc.currency || 'CAD')} payment to ${acc.name}`);
+    }
+
+    function recalculateMinimumDueForAccount(acc) {
+      const bal = Math.max(0, Number(acc.balance) || 0);
+      if (bal <= 0) {
+        acc.minimumDue = 0;
+        return;
+      }
+      const monthlyInt = bal * ((Number(acc.apr) || 0) / 100 / 12);
+      const fee = Number(acc.monthlyFee) || 0;
+      const pct = Number(acc.minPct) || 2.0;
+      const method = acc.calcMethod || (acc.type === 'Line of Credit' ? 'loc_interest_only' : 'cc_int_plus_pct');
+      if (method === 'loc_interest_only') {
+        acc.minimumDue = Math.min(bal, +(monthlyInt + fee).toFixed(2));
+      } else if (method === 'loc_pct_balance') {
+        acc.minimumDue = Math.min(bal, +(Math.max(monthlyInt, bal * (pct / 100)) + fee).toFixed(2));
+      } else if (method === 'cc_int_plus_pct') {
+        acc.minimumDue = Math.min(bal, +(monthlyInt + bal * (pct / 100) + fee).toFixed(2));
+      } else if (method === 'cc_percent') {
+        acc.minimumDue = Math.min(bal, +(Math.max(10, bal * (pct / 100)) + fee).toFixed(2));
+      } else {
+        acc.minimumDue = Math.min(bal, Number(acc.minimumDue) || 0);
+      }
+    }
+
+    function openAdjustBalanceModal(accountId) {
+      const acc = accounts.find(a => a.id === accountId);
+      if (!acc) return;
+      document.getElementById('adj-account-id').value = acc.id;
+      document.getElementById('adj-modal-title').textContent = acc.name;
+      document.getElementById('adj-modal-subtitle').textContent = `Current Balance: ${formatNativeCurrency(acc.balance, acc.currency || 'CAD')} • APR: ${acc.apr.toFixed(2)}%`;
+      document.getElementById('adj-date').value = new Date().toISOString().slice(0, 10);
+      document.getElementById('adj-note').value = '';
+      document.getElementById('adj-recalc-min').checked = true;
+      setAdjustMode('add', acc);
+      const modal = document.getElementById('adjust-balance-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeAdjustBalanceModal() {
+      const modal = document.getElementById('adjust-balance-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function setAdjustMode(mode, accObj = null) {
+      const acc = accObj || accounts.find(a => a.id === document.getElementById('adj-account-id').value);
+      document.getElementById('adj-mode').value = mode;
+      const btnAdd = document.getElementById('adj-mode-add');
+      const btnCredit = document.getElementById('adj-mode-credit');
+      const btnSet = document.getElementById('adj-mode-set');
+      const labelEl = document.getElementById('adj-amount-label');
+      const catEl = document.getElementById('adj-category');
+      const amtEl = document.getElementById('adj-amount');
+
+      [btnAdd, btnCredit, btnSet].forEach(b => {
+        b.className = 'py-1.5 px-2 rounded-lg text-slate-700 hover:bg-white text-xs font-semibold transition cursor-pointer';
+      });
+
+      if (mode === 'add') {
+        btnAdd.className = 'py-1.5 px-2 rounded-lg bg-rose-600 text-white text-xs font-semibold transition cursor-pointer';
+        labelEl.textContent = 'Amount to Add to Balance (+Debt)';
+        catEl.value = (acc && acc.type === 'Line of Credit') ? 'LOC Draw (+Debt)' : 'New Charge (+Debt)';
+        amtEl.value = '';
+      } else if (mode === 'credit') {
+        btnCredit.className = 'py-1.5 px-2 rounded-lg bg-sky-600 text-white text-xs font-semibold transition cursor-pointer';
+        labelEl.textContent = 'Credit / Refund Amount (-Debt)';
+        catEl.value = 'Credit / Refund (-Debt)';
+        amtEl.value = '';
+      } else {
+        btnSet.className = 'py-1.5 px-2 rounded-lg bg-indigo-600 text-white text-xs font-semibold transition cursor-pointer';
+        labelEl.textContent = 'New Exact Statement Balance (=)';
+        catEl.value = 'Balance Increase (+Debt)';
+        amtEl.value = acc ? Number(acc.balance).toFixed(2) : '0.00';
+      }
+      updateAdjustPreview();
+    }
+
+    function updateAdjustPreview() {
+      const acc = accounts.find(a => a.id === document.getElementById('adj-account-id').value);
+      const mode = document.getElementById('adj-mode').value;
+      const val = Math.max(0, parseFloat(document.getElementById('adj-amount').value) || 0);
+      const curr = acc ? (acc.currency || 'CAD') : 'CAD';
+      const oldBal = acc ? Number(acc.balance) || 0 : 0;
+      let newBal = oldBal;
+      if (mode === 'add') newBal = +(oldBal + val).toFixed(2);
+      else if (mode === 'credit') newBal = Math.max(0, +(oldBal - val).toFixed(2));
+      else newBal = +val.toFixed(2);
+
+      const delta = +(newBal - oldBal).toFixed(2);
+      const previewEl = document.getElementById('adj-preview-value');
+      if (!previewEl) return;
+      if (delta > 0) {
+        previewEl.className = 'font-bold text-rose-600 tabular-nums';
+        previewEl.textContent = `${formatNativeCurrency(newBal, curr)} (+${formatNativeCurrency(delta, curr)} More Debt)`;
+      } else if (delta < 0) {
+        previewEl.className = 'font-bold text-sky-600 tabular-nums';
+        previewEl.textContent = `${formatNativeCurrency(newBal, curr)} (-${formatNativeCurrency(Math.abs(delta), curr)} Credit)`;
+      } else {
+        previewEl.className = 'font-bold text-slate-900 tabular-nums';
+        previewEl.textContent = formatNativeCurrency(newBal, curr);
+      }
+    }
+
+    function submitBalanceAdjustment(e) {
+      e.preventDefault();
+      const id = document.getElementById('adj-account-id').value;
+      const mode = document.getElementById('adj-mode').value;
+      const val = Math.max(0, parseFloat(document.getElementById('adj-amount').value) || 0);
+      const adjDate = document.getElementById('adj-date').value || new Date().toISOString().slice(0, 10);
+      const category = document.getElementById('adj-category').value;
+      const adjNote = document.getElementById('adj-note').value.trim();
+      const recalcMin = document.getElementById('adj-recalc-min').checked;
+
+      const acc = accounts.find(a => a.id === id);
+      if (!acc) return;
+
+      const oldBal = Number(acc.balance) || 0;
+      let newBal = oldBal;
+      if (mode === 'add') {
+        if (val <= 0) return;
+        newBal = +(oldBal + val).toFixed(2);
+      } else if (mode === 'credit') {
+        if (val <= 0) return;
+        newBal = Math.max(0, +(oldBal - val).toFixed(2));
+      } else {
+        newBal = +val.toFixed(2);
+      }
+
+      const delta = +(newBal - oldBal).toFixed(2);
+      if (delta === 0) {
+        closeAdjustBalanceModal();
+        showToast('Balance unchanged');
+        return;
+      }
+
+      acc.balance = newBal;
+      if (recalcMin) {
+        recalculateMinimumDueForAccount(acc);
+      }
+
+      const isDebtIncrease = delta > 0;
+      const absDelta = Math.abs(delta);
+      const logType = isDebtIncrease
+        ? (category.includes('-Debt') ? 'Balance Increase (+Debt)' : category)
+        : 'Credit / Refund (-Debt)';
+
+      paymentHistory.unshift({
+        id: 'log-' + Date.now(),
+        date: adjDate,
+        accountId: acc.id,
+        accountName: acc.name,
+        entryKind: isDebtIncrease ? 'debt' : 'credit',
+        type: logType,
+        amount: +absDelta.toFixed(2),
+        interestPaid: 0,
+        principalPaid: isDebtIncrease ? 0 : +absDelta.toFixed(2),
+        apr: acc.apr,
+        remainingBalance: acc.balance,
+        note: adjNote || (isDebtIncrease ? `Balance increased from ${formatNativeCurrency(oldBal, acc.currency || 'CAD')}` : `Credit applied from ${formatNativeCurrency(oldBal, acc.currency || 'CAD')}`)
+      });
+
+      saveState();
+      closeAdjustBalanceModal();
+      refreshAll();
+      const curr = acc.currency || 'CAD';
+      showToast(
+        isDebtIncrease
+          ? `Added +${formatNativeCurrency(absDelta, curr)} debt to ${acc.name}`
+          : `Applied -${formatNativeCurrency(absDelta, curr)} credit to ${acc.name}`
+      );
     }
 
     // Add / Edit / Delete Historical Payment Log Entry
