@@ -2953,25 +2953,25 @@
           const clearsAccount = recAmt >= acc.balance - 0.009;
 
           html += `
-            <div class="p-3.5 sm:px-4 bg-white hover:bg-slate-50/70 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+            <div class="p-4 sm:px-6 bg-white hover:bg-[#faf9f6] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 transition">
               <div class="flex items-start sm:items-center gap-3">
-                <span class="w-6 h-6 rounded-full bg-indigo-100 text-indigo-700 font-bold text-xs flex items-center justify-center shrink-0 mt-0.5 sm:mt-0">${idx + 1}</span>
+                <span class="w-6 h-6 rounded-full bg-[#1c1b18] text-white font-bold text-[11px] flex items-center justify-center shrink-0 mt-0.5 sm:mt-0">${idx + 1}</span>
                 <div>
                   <div class="flex flex-wrap items-center gap-2">
-                    <span class="font-bold text-sm text-slate-900">${acc.name}</span>
-                    <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 text-[11px] font-semibold">${acc.apr.toFixed(2)}% APR</span>
-                    ${clearsAccount ? '<span class="px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 text-[11px] font-bold">Pays Off 100%!</span>' : ''}
+                    <span class="font-bold text-sm text-[#1c1b18]">${acc.name}</span>
+                    <span class="px-2 py-0.5 rounded-full bg-stone-100 text-stone-700 text-[11px] font-semibold">${acc.apr.toFixed(2)}% APR</span>
+                    ${clearsAccount ? '<span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 text-[11px] font-semibold">Pays Off 100%</span>' : ''}
                   </div>
-                  <p class="text-xs text-slate-500 mt-0.5">
-                    ${minPart > 0 ? `Min due: <strong>${formatCurrency(minPart)}</strong>` : 'Cycle minimum already paid'}
-                    ${extraPart > 0 ? ` + <span class="text-indigo-600 font-semibold">${formatCurrency(extraPart)} Avalanche boost</span>` : ''}
+                  <p class="text-xs text-stone-500 mt-0.5">
+                    ${minPart > 0 ? `Min due: <strong class="text-stone-800">${formatCurrency(minPart)}</strong>` : 'Cycle minimum already paid'}
+                    ${extraPart > 0 ? ` + <span class="text-[#0d7a5f] font-semibold">${formatCurrency(extraPart)} Avalanche boost</span>` : ''}
                     &bull; Due ${formatDisplayDate(acc.nextDueDate)}
                   </p>
                 </div>
               </div>
               <div class="flex items-center justify-between sm:justify-end gap-3 pl-9 sm:pl-0">
-                <span class="text-base font-extrabold text-slate-900 tabular-nums">${formatCurrency(recAmt)}</span>
-                <button onclick="openPaymentModal('${acc.id}', ${recAmt})" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition cursor-pointer">
+                <span class="text-base font-bold text-[#1c1b18] tabular-nums">${formatCurrency(recAmt)}</span>
+                <button onclick="openPaymentModal('${acc.id}', ${recAmt})" class="px-4 py-1.5 rounded-full bg-[#1c1b18] hover:bg-stone-800 text-white text-xs font-semibold transition cursor-pointer">
                   Pay Now
                 </button>
               </div>
@@ -3035,19 +3035,13 @@
         const recAmt = latestRecommendations[acc.id] || 0;
 
         const aprBadgeColor = acc.apr >= 20
-          ? 'bg-rose-50 text-rose-700 border-rose-200'
+          ? 'bg-rose-50 text-[#c2412d] border-rose-200/80'
           : acc.apr >= 12
-            ? 'bg-amber-50 text-amber-700 border-amber-200'
-            : 'bg-sky-50 text-sky-700 border-sky-200';
+            ? 'bg-amber-50 text-amber-800 border-amber-200/80'
+            : 'bg-emerald-50 text-[#0d7a5f] border-emerald-200/80';
 
         const card = document.createElement('div');
-        card.className = `bg-white rounded-2xl border ${priorityRank === 1 && acc.balance > 0 ? 'border-indigo-300 ring-1 ring-indigo-100' : 'border-slate-200'} p-5 shadow-xs flex flex-col justify-between space-y-4 transition hover:shadow-md`;
-
-        const typePillClass = acc.type === 'Line of Credit'
-          ? 'bg-purple-50 text-purple-700 border-purple-200'
-          : acc.type === 'Installment Loan'
-            ? 'bg-teal-50 text-teal-700 border-teal-200'
-            : 'bg-indigo-50 text-indigo-700 border-indigo-200';
+        card.className = `bg-white rounded-3xl border ${priorityRank === 1 && acc.balance > 0 ? 'border-[#1c1b18]/40 shadow-sm' : 'border-stone-200/90'} p-6 shadow-xs flex flex-col justify-between space-y-4 transition`;
 
         const billingRuleLabel = getBillingRuleSummary(acc);
         const limitVal = Number(acc.creditLimit) || 0;
@@ -3055,81 +3049,79 @@
         const curr = acc.currency || 'CAD';
         const countryFlag = COUNTRY_PROFILES[acc.country || 'CA']?.flag || '🇨🇦';
         const convertedBadge = curr !== displayCurrency
-          ? `<span class="text-[11px] text-slate-400 font-medium block">&approx; ${formatCurrency(convertAmount(acc.balance, curr))} ${displayCurrency}</span>`
+          ? `<span class="text-[11px] text-stone-400 font-medium block">&approx; ${formatCurrency(convertAmount(acc.balance, curr))} ${displayCurrency}</span>`
           : '';
 
         card.innerHTML = `
-          <div class="space-y-3">
+          <div class="space-y-3.5">
             <div class="flex items-start justify-between gap-2">
               <div>
                 <div class="flex flex-wrap items-center gap-1.5">
-                  <span class="px-2 py-0.5 rounded-md bg-slate-900 text-white text-[10px] font-bold uppercase tracking-wider">#${priorityRank} Priority</span>
-                  <span class="px-2 py-0.5 rounded-md border text-[11px] font-bold ${aprBadgeColor}">${acc.apr.toFixed(2)}% APR</span>
-                  <span class="px-2 py-0.5 rounded-md border text-[10px] font-semibold ${typePillClass}">${countryFlag} ${curr} &bull; ${acc.type || 'Credit Card'}</span>
+                  <span class="px-2 py-0.5 rounded-full bg-[#1c1b18] text-white text-[10px] font-semibold tracking-wide">#${priorityRank} Priority</span>
+                  <span class="px-2.5 py-0.5 rounded-full border text-[11px] font-semibold ${aprBadgeColor}">${acc.apr.toFixed(2)}% APR</span>
                 </div>
-                <h3 class="text-base font-bold text-slate-900 mt-1.5">${acc.name}</h3>
+                <h3 class="text-base font-bold text-[#1c1b18] mt-2">${acc.name}</h3>
+                <p class="text-[11px] text-stone-500">${countryFlag} ${curr} &bull; ${acc.type || 'Credit Card'}</p>
               </div>
-              <span class="px-2.5 py-1 rounded-full border text-xs font-semibold shrink-0 ${status.badgeClass}">
+              <span class="px-2.5 py-1 rounded-full border text-[11px] font-semibold shrink-0 ${status.badgeClass}">
                 ${status.label}
               </span>
             </div>
 
             <div class="flex items-baseline justify-between pt-1">
               <div>
-                <span class="text-[11px] uppercase tracking-wider font-semibold text-slate-400 block">Current Balance</span>
-                <span class="text-2xl font-extrabold text-slate-900 tabular-nums">${formatNativeCurrency(acc.balance, curr)}</span>
+                <span class="text-[11px] uppercase tracking-wider font-semibold text-stone-400 block">Balance</span>
+                <span class="text-2xl font-bold text-[#1c1b18] tabular-nums">${formatNativeCurrency(acc.balance, curr)}</span>
                 ${convertedBadge}
               </div>
               <div class="text-right">
-                <span class="text-[11px] uppercase tracking-wider font-semibold text-slate-400 block">Est. Interest/Mo</span>
-                <span class="text-sm font-bold text-slate-700 tabular-nums">${formatNativeCurrency(monthlyInt, curr)}</span>
+                <span class="text-[11px] uppercase tracking-wider font-semibold text-stone-400 block">Interest / Mo</span>
+                <span class="text-sm font-semibold text-stone-700 tabular-nums">${formatNativeCurrency(monthlyInt, curr)}</span>
               </div>
             </div>
 
             ${accUtilPct !== null ? `
-              <div class="space-y-1">
-                <div class="flex justify-between text-[11px] text-slate-500">
-                  <span>Utilization: <strong class="text-slate-700">${accUtilPct.toFixed(0)}%</strong></span>
-                  <span>Limit: ${formatNativeCurrency(limitVal, curr)} (${formatNativeCurrency(Math.max(0, limitVal - acc.balance), curr)} avail)</span>
+              <div class="space-y-1.5">
+                <div class="flex justify-between text-[11px] text-stone-500">
+                  <span>Utilization <strong class="text-stone-800">${accUtilPct.toFixed(0)}%</strong></span>
+                  <span>Limit ${formatNativeCurrency(limitVal, curr)}</span>
                 </div>
-                <div class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
-                  <div class="h-full ${accUtilPct > 75 ? 'bg-rose-500' : accUtilPct > 30 ? 'bg-amber-500' : 'bg-emerald-500'} rounded-full" style="width: ${accUtilPct}%"></div>
+                <div class="w-full h-1.5 bg-stone-100 rounded-full overflow-hidden">
+                  <div class="h-full ${accUtilPct > 75 ? 'bg-[#c2412d]' : accUtilPct > 30 ? 'bg-amber-500' : 'bg-[#0d7a5f]'} rounded-full transition-all duration-500" style="width: ${accUtilPct}%"></div>
                 </div>
               </div>
             ` : ''}
 
-            <!-- Billing & Minimum Payment Charge Rule Strip -->
-            <div class="rounded-xl bg-indigo-50/50 border border-indigo-100/80 px-3 py-2 flex items-center justify-between gap-2 text-[11px]">
-              <span class="text-indigo-900 font-medium truncate" title="${billingRuleLabel}">${billingRuleLabel}</span>
-              <span class="px-1.5 py-0.5 rounded bg-white border border-indigo-200 text-indigo-700 font-semibold shrink-0">${acc.autoPay === 'Auto-Pay Minimum' ? 'Auto-Pay' : acc.autoPay === 'Auto-Pay Fixed' ? 'Auto-Fixed' : 'Manual'}</span>
+            <div class="rounded-2xl bg-[#f7f6f2] border border-stone-200/70 px-3.5 py-2 flex items-center justify-between gap-2 text-[11px]">
+              <span class="text-stone-700 font-medium truncate" title="${billingRuleLabel}">${billingRuleLabel}</span>
+              <span class="px-2 py-0.5 rounded-full bg-white border border-stone-200 text-stone-700 font-semibold shrink-0">${acc.autoPay === 'Auto-Pay Minimum' ? 'Auto-Pay' : acc.autoPay === 'Auto-Pay Fixed' ? 'Auto-Fixed' : 'Manual'}</span>
             </div>
 
-            <!-- Last Paid vs Next Due Comparison Box -->
-            <div class="rounded-xl bg-slate-50 border border-slate-200/80 p-3 grid grid-cols-2 gap-2 text-xs">
+            <div class="grid grid-cols-2 gap-3 pt-2 border-t border-stone-100 text-xs">
               <div>
-                <span class="text-slate-400 block text-[11px]">Last Payment</span>
-                <span class="font-bold text-emerald-700 tabular-nums block mt-0.5">${formatNativeCurrency(acc.lastPaidAmount, curr)}</span>
-                <span class="text-slate-500 text-[11px]">${formatDisplayDate(acc.lastPaidDate)}</span>
+                <span class="text-stone-400 block text-[11px]">Last Payment</span>
+                <span class="font-semibold text-[#0d7a5f] tabular-nums block mt-0.5">${formatNativeCurrency(acc.lastPaidAmount, curr)}</span>
+                <span class="text-stone-500 text-[11px]">${formatDisplayDate(acc.lastPaidDate)}</span>
               </div>
-              <div class="border-l border-slate-200 pl-2.5">
-                <span class="text-slate-400 block text-[11px]">Next Due (${formatNativeCurrency(acc.minimumDue, curr)} min)</span>
-                <span class="font-bold text-slate-800 block mt-0.5">${formatDisplayDate(acc.nextDueDate)}</span>
-                <span class="text-slate-500 text-[11px]">Stmt day: ${acc.statementDay || 1} &bull; ${status.isPaidThisCycle ? 'Covered' : 'Due'}</span>
+              <div class="border-l border-stone-100 pl-3">
+                <span class="text-stone-400 block text-[11px]">Next Due (${formatNativeCurrency(acc.minimumDue, curr)} min)</span>
+                <span class="font-semibold text-[#1c1b18] block mt-0.5">${formatDisplayDate(acc.nextDueDate)}</span>
+                <span class="text-stone-500 text-[11px]">Stmt day ${acc.statementDay || 1} &bull; ${status.isPaidThisCycle ? 'Covered' : 'Due'}</span>
               </div>
             </div>
 
-            ${acc.note ? `<p class="text-xs text-slate-500 italic truncate" title="${acc.note.replace(/"/g, '&quot;')}">${acc.note}</p>` : ''}
+            ${acc.note ? `<p class="text-xs text-stone-500 italic truncate" title="${acc.note.replace(/"/g, '&quot;')}">${acc.note}</p>` : ''}
           </div>
 
-          <div class="pt-2 border-t border-slate-100 flex items-center gap-2 flex-wrap">
-            <button onclick="openPaymentModal('${acc.id}')" class="flex-1 py-2 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-xs transition cursor-pointer">
-              Log Payment ${recAmt > 0 ? `(${formatNativeCurrency(recAmt, curr)})` : ''}
+          <div class="pt-3 border-t border-stone-100 flex items-center gap-2 flex-wrap">
+            <button onclick="openPaymentModal('${acc.id}')" class="flex-1 py-2 px-3.5 rounded-full bg-[#1c1b18] hover:bg-stone-800 text-white text-xs font-semibold transition cursor-pointer">
+              Pay ${recAmt > 0 ? formatNativeCurrency(recAmt, curr) : ''}
             </button>
-            <button onclick="openAdjustBalanceModal('${acc.id}')" class="py-2 px-3 rounded-xl border border-rose-200 bg-rose-50/70 hover:bg-rose-100 text-rose-700 text-xs font-semibold transition cursor-pointer" title="Add new charge/draw, apply credit, or set new balance">
+            <button onclick="openAdjustBalanceModal('${acc.id}')" class="py-2 px-3 rounded-full border border-stone-200 bg-white hover:bg-[#f7f6f2] text-[#1c1b18] text-xs font-semibold transition cursor-pointer" title="Add charge/draw, apply credit, or set new balance">
               + / - Balance
             </button>
-            <button onclick="openEditModal('${acc.id}')" class="py-2 px-3 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold transition cursor-pointer" title="Edit Account & Billing Rules">
-              Rules / Edit
+            <button onclick="openEditModal('${acc.id}')" class="py-2 px-3 rounded-full border border-stone-200 bg-white hover:bg-stone-50 text-stone-600 text-xs font-semibold transition cursor-pointer" title="Edit Account & Billing Rules">
+              Edit
             </button>
           </div>
         `;
@@ -4228,6 +4220,7 @@
       let months = 0;
       let totalInterest = 0;
       const payoffOrder = [];
+      const curve = [+(items.reduce((s, i) => s + i.balance, 0)).toFixed(2)];
       const maxMonths = 360;
 
       while (items.some(i => i.balance > 0.01) && months < maxMonths) {
@@ -4272,9 +4265,66 @@
             }
           }
         }
+        curve.push(+(items.reduce((s, i) => s + i.balance, 0)).toFixed(2));
       }
 
-      return { months, totalInterest, payoffOrder, capped: items.some(i => i.balance > 0.01) };
+      return { months, totalInterest, payoffOrder, curve, capped: items.some(i => i.balance > 0.01) };
+    }
+
+    function buildPayoffSvgChart(avalCurve, snowCurve, minsCurve) {
+      const maxLen = Math.max(avalCurve.length, snowCurve.length, Math.min(minsCurve.length, Math.max(avalCurve.length, snowCurve.length) + 12), 2);
+      const maxVal = Math.max(avalCurve[0] || 1, 1);
+      const w = 640;
+      const h = 150;
+      const padX = 12;
+      const padY = 14;
+      const innerW = w - padX * 2;
+      const innerH = h - padY * 2;
+
+      const toPoints = (arr) => {
+        const sliced = arr.slice(0, maxLen);
+        return sliced.map((v, idx) => {
+          const x = padX + (idx / (maxLen - 1)) * innerW;
+          const y = padY + (1 - Math.max(0, Math.min(1, v / maxVal))) * innerH;
+          return `${x.toFixed(1)},${y.toFixed(1)}`;
+        }).join(' ');
+      };
+
+      const avalPts = toPoints(avalCurve);
+      const snowPts = toPoints(snowCurve);
+      const minsPts = toPoints(minsCurve);
+      const avalLastX = (padX + ((Math.min(avalCurve.length, maxLen) - 1) / (maxLen - 1)) * innerW).toFixed(1);
+      const avalArea = `${padX},${padY + innerH} ${avalPts} ${avalLastX},${padY + innerH}`;
+
+      return `
+        <div class="rounded-2xl bg-[#faf9f6] border border-stone-200/80 p-4 space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+            <span class="font-semibold text-stone-700">Projected Balance Trajectory</span>
+            <div class="flex items-center gap-4">
+              <span class="inline-flex items-center gap-1.5 text-stone-700"><span class="w-2.5 h-0.5 bg-[#0d7a5f] inline-block"></span>Avalanche</span>
+              <span class="inline-flex items-center gap-1.5 text-stone-600"><span class="w-2.5 h-0.5 bg-amber-600 inline-block"></span>Snowball</span>
+              <span class="inline-flex items-center gap-1.5 text-stone-500"><span class="w-2.5 h-0.5 bg-[#c2412d] inline-block border-b border-dashed"></span>Minimums</span>
+            </div>
+          </div>
+          <svg viewBox="0 0 ${w} ${h}" class="w-full h-36 overflow-visible">
+            <defs>
+              <linearGradient id="wsAvalGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#0d7a5f" stop-opacity="0.18" />
+                <stop offset="100%" stop-color="#0d7a5f" stop-opacity="0.0" />
+              </linearGradient>
+            </defs>
+            <line x1="${padX}" y1="${padY + innerH}" x2="${w - padX}" y2="${padY + innerH}" stroke="#e7e5e4" stroke-width="1" />
+            <polygon points="${avalArea}" fill="url(#wsAvalGrad)" />
+            <polyline fill="none" stroke="#c2412d" stroke-width="1.75" stroke-dasharray="4 4" points="${minsPts}" />
+            <polyline fill="none" stroke="#d97706" stroke-width="2" points="${snowPts}" />
+            <polyline fill="none" stroke="#0d7a5f" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" points="${avalPts}" />
+          </svg>
+          <div class="flex justify-between text-[10px] text-stone-400">
+            <span>Today (${formatCurrency(maxVal)})</span>
+            <span>Payoff Horizon (${maxLen - 1} mo)</span>
+          </div>
+        </div>
+      `;
     }
 
     function formatFutureMonth(monthsAhead) {
@@ -4289,7 +4339,7 @@
 
       const active = accounts.filter(a => Number(a.balance) > 0);
       if (active.length === 0) {
-        container.innerHTML = '<div class="text-xs text-slate-500 py-6 text-center border border-dashed border-slate-200 rounded-xl">Add at least one account with a balance above $0.00 to simulate your debt-free date.</div>';
+        container.innerHTML = '<div class="text-xs text-stone-500 py-6 text-center border border-dashed border-stone-200 rounded-2xl">Add at least one account with a balance above $0.00 to simulate your debt-free date.</div>';
         return;
       }
 
@@ -4306,46 +4356,47 @@
       const snowSaved = Math.max(0, +(minsSim.totalInterest - snowSim.totalInterest).toFixed(2));
 
       container.innerHTML = `
+        ${buildPayoffSvgChart(avalSim.curve, snowSim.curve, minsSim.curve)}
         <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
-          <div class="p-4 rounded-xl border-2 border-indigo-200 bg-indigo-50/50 space-y-1.5">
+          <div class="p-4 rounded-2xl border-2 border-emerald-200 bg-emerald-50/40 space-y-1.5">
             <div class="flex items-center justify-between">
-              <span class="text-xs font-bold text-indigo-800">Avalanche (Recommended)</span>
-              <span class="px-2 py-0.5 rounded-full bg-indigo-600 text-white text-[10px] font-bold">Highest APR</span>
+              <span class="text-xs font-bold text-[#0d7a5f]">Avalanche (Recommended)</span>
+              <span class="px-2 py-0.5 rounded-full bg-[#0d7a5f] text-white text-[10px] font-semibold">Highest APR</span>
             </div>
-            <p class="text-xl font-extrabold text-slate-900">${avalSim.capped ? '30+ yrs' : formatFutureMonth(avalSim.months)}</p>
-            <p class="text-xs text-slate-600">${avalSim.months} months &bull; Interest: <strong class="text-rose-600">${formatCurrency(avalSim.totalInterest)}</strong></p>
-            <p class="text-[11px] font-semibold text-emerald-700">Saves ${formatCurrency(avalSaved)} vs. minimums only</p>
+            <p class="text-xl font-bold text-[#1c1b18]">${avalSim.capped ? '30+ yrs' : formatFutureMonth(avalSim.months)}</p>
+            <p class="text-xs text-stone-600">${avalSim.months} months &bull; Interest: <strong class="text-[#c2412d]">${formatCurrency(avalSim.totalInterest)}</strong></p>
+            <p class="text-[11px] font-semibold text-[#0d7a5f]">Saves ${formatCurrency(avalSaved)} vs. minimums only</p>
           </div>
 
-          <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/70 space-y-1.5">
+          <div class="p-4 rounded-2xl border border-stone-200 bg-[#faf9f6] space-y-1.5">
             <div class="flex items-center justify-between">
-              <span class="text-xs font-bold text-slate-800">Snowball</span>
-              <span class="px-2 py-0.5 rounded-full bg-slate-200 text-slate-700 text-[10px] font-bold">Smallest Bal</span>
+              <span class="text-xs font-bold text-stone-800">Snowball</span>
+              <span class="px-2 py-0.5 rounded-full bg-stone-200 text-stone-700 text-[10px] font-semibold">Smallest Bal</span>
             </div>
-            <p class="text-xl font-extrabold text-slate-900">${snowSim.capped ? '30+ yrs' : formatFutureMonth(snowSim.months)}</p>
-            <p class="text-xs text-slate-600">${snowSim.months} months &bull; Interest: <strong class="text-rose-600">${formatCurrency(snowSim.totalInterest)}</strong></p>
-            <p class="text-[11px] font-semibold text-emerald-700">Saves ${formatCurrency(snowSaved)} vs. minimums only</p>
+            <p class="text-xl font-bold text-[#1c1b18]">${snowSim.capped ? '30+ yrs' : formatFutureMonth(snowSim.months)}</p>
+            <p class="text-xs text-stone-600">${snowSim.months} months &bull; Interest: <strong class="text-[#c2412d]">${formatCurrency(snowSim.totalInterest)}</strong></p>
+            <p class="text-[11px] font-semibold text-[#0d7a5f]">Saves ${formatCurrency(snowSaved)} vs. minimums only</p>
           </div>
 
-          <div class="p-4 rounded-xl border border-slate-200 bg-white space-y-1.5">
+          <div class="p-4 rounded-2xl border border-stone-200 bg-white space-y-1.5">
             <div class="flex items-center justify-between">
-              <span class="text-xs font-bold text-slate-600">Minimums Only</span>
-              <span class="px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 text-[10px] font-bold">Baseline</span>
+              <span class="text-xs font-bold text-stone-600">Minimums Only</span>
+              <span class="px-2 py-0.5 rounded-full bg-rose-50 text-[#c2412d] text-[10px] font-semibold">Baseline</span>
             </div>
-            <p class="text-xl font-extrabold text-slate-800">${minsSim.capped ? '30+ yrs' : formatFutureMonth(minsSim.months)}</p>
-            <p class="text-xs text-slate-500">${minsSim.months}${minsSim.capped ? '+' : ''} months &bull; Interest: <strong class="text-rose-600">${formatCurrency(minsSim.totalInterest)}</strong></p>
-            <p class="text-[11px] text-slate-400">Baseline if no extra surplus is paid</p>
+            <p class="text-xl font-bold text-stone-800">${minsSim.capped ? '30+ yrs' : formatFutureMonth(minsSim.months)}</p>
+            <p class="text-xs text-stone-500">${minsSim.months}${minsSim.capped ? '+' : ''} months &bull; Interest: <strong class="text-[#c2412d]">${formatCurrency(minsSim.totalInterest)}</strong></p>
+            <p class="text-[11px] text-stone-400">Baseline if no extra surplus is paid</p>
           </div>
         </div>
         ${avalSim.payoffOrder.length > 0 ? `
           <div class="pt-1">
-            <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-2">Avalanche Payoff Sequence</p>
+            <p class="text-[11px] font-bold uppercase tracking-wider text-stone-400 mb-2">Avalanche Payoff Sequence</p>
             <div class="flex flex-wrap gap-2">
               ${avalSim.payoffOrder.map((p, idx) => `
-                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100 border border-slate-200 text-xs text-slate-800">
-                  <span class="font-bold text-indigo-600">#${idx + 1}</span>
+                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#f5f4f0] border border-stone-200 text-xs text-stone-800">
+                  <span class="font-bold text-[#0d7a5f]">#${idx + 1}</span>
                   <span class="font-semibold">${escapeHTML(p.name)}</span>
-                  <span class="text-slate-500">(${formatFutureMonth(p.month)})</span>
+                  <span class="text-stone-500">(${formatFutureMonth(p.month)})</span>
                 </span>
               `).join('')}
             </div>
