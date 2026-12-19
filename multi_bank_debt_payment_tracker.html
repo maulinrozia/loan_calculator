@@ -11,70 +11,134 @@
   <style>
     body {
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #faf9f6;
+      color: #1c1b18;
     }
     .tabular-nums {
       font-variant-numeric: tabular-nums;
     }
+    @keyframes wsFadeUp {
+      from {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    @keyframes wsPopIn {
+      from {
+        opacity: 0;
+        transform: scale(0.97) translateY(6px);
+      }
+      to {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+      }
+    }
+    #page-dashboard > section,
+    #page-banks > section {
+      animation: wsFadeUp 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    #page-dashboard > section:nth-child(2) { animation-delay: 0.04s; }
+    #page-dashboard > section:nth-child(3) { animation-delay: 0.08s; }
+    #page-dashboard > section:nth-child(4) { animation-delay: 0.12s; }
+    #page-dashboard > section:nth-child(5) { animation-delay: 0.16s; }
+    #page-dashboard > section:nth-child(6) { animation-delay: 0.20s; }
+    #page-dashboard > section:nth-child(7) { animation-delay: 0.24s; }
+    .fixed.flex > div {
+      animation: wsPopIn 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    #accounts-grid > div,
+    .bg-white.rounded-2xl {
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease, border-color 0.22s ease;
+    }
+    #accounts-grid > div:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 28px -12px rgba(28, 27, 24, 0.12);
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
   </style>
 </head>
-<body class="bg-slate-50 text-slate-900 min-h-screen antialiased selection:bg-indigo-100 selection:text-indigo-900">
+<body class="bg-[#faf9f6] text-[#1c1b18] min-h-screen antialiased selection:bg-emerald-100 selection:text-emerald-950">
 
   <!-- Toast Notification Banner (Replaces alert) -->
   <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
 
-  <!-- Light-Mode Login / Lock Screen Overlay -->
-  <div id="auth-overlay" class="fixed inset-0 z-40 bg-slate-100/95 backdrop-blur-md flex items-center justify-center p-4">
-    <div class="bg-white rounded-3xl border border-slate-200 max-w-md w-full p-6 sm:p-8 shadow-xl space-y-6">
-      <div class="text-center space-y-2">
-        <div class="w-12 h-12 rounded-2xl bg-indigo-600 text-white flex items-center justify-center mx-auto shadow-sm">
-          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
-          </svg>
+  <!-- Wealthsimple-Style Split Editorial Login / Lock Screen Overlay -->
+  <div id="auth-overlay" class="fixed inset-0 z-40 bg-[#f5f3ee]/95 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl border border-stone-200/90 max-w-3xl w-full overflow-hidden shadow-2xl grid grid-cols-1 md:grid-cols-2">
+      <div class="p-6 sm:p-8 space-y-6 flex flex-col justify-center">
+        <div class="space-y-2">
+          <div class="w-11 h-11 rounded-2xl bg-[#1c1b18] text-white flex items-center justify-center shadow-sm">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+            </svg>
+          </div>
+          <h2 class="text-2xl font-bold text-[#1c1b18] tracking-tight">Debt &amp; Payment Tracker</h2>
+          <p class="text-xs sm:text-sm text-stone-500 leading-relaxed">Calm, clear debt tracking. Sign in to view your balances, payment logs, and Avalanche payoff plan.</p>
         </div>
-        <h2 class="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">Debt & Payment Tracker</h2>
-        <p class="text-xs sm:text-sm text-slate-500">Sign in to view your multi-country bank balances, payment logs, and Avalanche payoff schedule.</p>
+
+        <div id="auth-hint-box" class="rounded-2xl bg-[#f7f6f2] border border-stone-200 p-3.5 text-xs text-stone-700 space-y-1">
+          <div class="font-semibold flex items-center gap-1.5 text-stone-900">
+            <svg class="w-4 h-4 shrink-0 text-emerald-700" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+            <span>First-Time Default Credentials</span>
+          </div>
+          <p>Username: <code class="px-1.5 py-0.5 rounded bg-white border border-stone-200 font-semibold">admin</code> &bull; Password / PIN: <code class="px-1.5 py-0.5 rounded bg-white border border-stone-200 font-semibold">changeme</code></p>
+          <p class="text-[11px] text-stone-500">Update your login anytime under <strong>Security</strong> after signing in.</p>
+        </div>
+
+        <div id="auth-error" class="hidden rounded-xl bg-rose-50 border border-rose-200 p-3 text-xs font-medium text-rose-700"></div>
+
+        <form onsubmit="handleLogin(event)" class="space-y-4">
+          <div>
+            <label for="login-username" class="block text-xs font-semibold text-stone-700 mb-1">Username</label>
+            <input
+              id="login-username"
+              type="text"
+              autocomplete="username"
+              required
+              placeholder="admin"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 bg-[#faf9f6] focus:bg-white focus:border-[#1c1b18] focus:ring-2 focus:ring-stone-200 outline-none text-sm text-stone-900 transition"
+            />
+          </div>
+          <div>
+            <label for="login-password" class="block text-xs font-semibold text-stone-700 mb-1">Password or PIN</label>
+            <input
+              id="login-password"
+              type="password"
+              autocomplete="current-password"
+              required
+              placeholder="••••"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 bg-[#faf9f6] focus:bg-white focus:border-[#1c1b18] focus:ring-2 focus:ring-stone-200 outline-none text-sm text-stone-900 transition"
+            />
+          </div>
+          <button type="submit" class="w-full py-2.5 px-4 rounded-full bg-[#1c1b18] hover:bg-stone-800 text-white text-sm font-semibold shadow-sm transition cursor-pointer">
+            Unlock Dashboard
+          </button>
+        </form>
       </div>
-
-      <div id="auth-hint-box" class="rounded-2xl bg-indigo-50/80 border border-indigo-100 p-3.5 text-xs text-indigo-900 space-y-1">
-        <div class="font-semibold flex items-center gap-1.5 text-indigo-700">
-          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-          </svg>
-          <span>First-Time Default Credentials</span>
+      <div class="hidden md:block relative bg-stone-900 min-h-[420px]">
+        <img
+          src="https://images.pexels.com/photos/6878196/pexels-photo-6878196.jpeg?auto=compress&cs=tinysrgb&w=1200"
+          alt="Minimalist personal finance workspace"
+          onerror="this.style.display='none'"
+          class="absolute inset-0 w-full h-full object-cover opacity-85"
+        />
+        <div class="absolute inset-0 bg-gradient-to-t from-[#1c1b18]/90 via-[#1c1b18]/25 to-transparent flex flex-col justify-end p-7 text-white">
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/15 backdrop-blur-xs text-[11px] font-semibold self-start mb-3">Private &amp; Self-Hosted</span>
+          <p class="text-lg font-semibold leading-snug">Clarity over complexity. Track every card, LOC, and payoff milestone.</p>
+          <p class="text-[11px] text-stone-300 mt-2">Photo via Pexels</p>
         </div>
-        <p>Username: <code class="px-1.5 py-0.5 rounded bg-white border border-indigo-200 font-semibold">admin</code> &bull; Password / PIN: <code class="px-1.5 py-0.5 rounded bg-white border border-indigo-200 font-semibold">changeme</code></p>
-        <p class="text-[11px] text-indigo-600">You can change your username or password anytime under <strong>Security</strong> after signing in.</p>
       </div>
-
-      <div id="auth-error" class="hidden rounded-xl bg-rose-50 border border-rose-200 p-3 text-xs font-medium text-rose-700"></div>
-
-      <form onsubmit="handleLogin(event)" class="space-y-4">
-        <div>
-          <label for="login-username" class="block text-xs font-semibold text-slate-700 mb-1">Username</label>
-          <input
-            id="login-username"
-            type="text"
-            autocomplete="username"
-            required
-            placeholder="admin"
-            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none text-sm text-slate-900"
-          />
-        </div>
-        <div>
-          <label for="login-password" class="block text-xs font-semibold text-slate-700 mb-1">Password or PIN</label>
-          <input
-            id="login-password"
-            type="password"
-            autocomplete="current-password"
-            required
-            placeholder="••••"
-            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none text-sm text-slate-900"
-          />
-        </div>
-        <button type="submit" class="w-full py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm transition cursor-pointer">
-          Unlock Dashboard
-        </button>
-      </form>
     </div>
   </div>
 
@@ -287,6 +351,39 @@
 
     <!-- PAGE 1: Main Dashboard View -->
     <main id="page-dashboard" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6 sm:space-y-8">
+
+      <!-- Wealthsimple-Inspired Calm Editorial Banner -->
+      <section class="bg-white rounded-3xl border border-stone-200/90 overflow-hidden shadow-xs grid grid-cols-1 lg:grid-cols-3">
+        <div class="lg:col-span-2 p-6 sm:p-8 flex flex-col justify-between gap-4">
+          <div class="space-y-2">
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200/80 text-[11px] font-semibold">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-600 animate-pulse"></span>
+              Personal Debt Command Center
+            </span>
+            <h2 class="text-2xl sm:text-3xl font-bold text-[#1c1b18] tracking-tight">Stay ahead of every statement cycle.</h2>
+            <p class="text-xs sm:text-sm text-stone-500 max-w-xl leading-relaxed">
+              Log payments, add new card charges or LOC draws anytime, compare Avalanche vs. Snowball payoff dates, and keep your data private in your own database.
+            </p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2.5">
+            <button type="button" onclick="openAddModal()" class="px-4 py-2 rounded-full bg-[#1c1b18] hover:bg-stone-800 text-white text-xs font-semibold transition cursor-pointer">
+              + Add Account
+            </button>
+            <button type="button" onclick="document.getElementById('sim-budget-input')?.focus()" class="px-4 py-2 rounded-full bg-[#f5f3ee] hover:bg-stone-200/70 text-[#1c1b18] border border-stone-200 text-xs font-semibold transition cursor-pointer">
+              Simulate Debt-Free Date
+            </button>
+          </div>
+        </div>
+        <div class="hidden lg:block relative min-h-[190px] bg-stone-100 overflow-hidden">
+          <img
+            src="https://images.pexels.com/photos/6337/light-coffee-pen-working.jpg?auto=compress&cs=tinysrgb&w=1200"
+            alt="Minimalist desk and coffee"
+            onerror="this.parentElement.style.display='none'"
+            class="absolute inset-0 w-full h-full object-cover transition-transform duration-700 hover:scale-105"
+          />
+          <div class="absolute bottom-2 right-3 px-2 py-0.5 rounded-full bg-black/45 text-[10px] text-white/90 backdrop-blur-xs">Photo via Pexels</div>
+        </div>
+      </section>
 
       <!-- KPI Summary Cards -->
       <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -600,10 +697,27 @@
           <h2 class="text-xl sm:text-2xl font-bold text-slate-900 mt-0.5">Add &amp; Manage Your Banks</h2>
           <p class="text-xs sm:text-sm text-slate-500 mt-1">Select a country profile (Canada, USA, India, UK, Europe) and add local or cross-border bank accounts.</p>
         </div>
-        <button type="button" onclick="switchPage('dashboard')" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-semibold transition cursor-pointer self-start sm:self-auto">
+        <button type="button" onclick="switchPage('dashboard')" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-[#1c1b18] hover:bg-stone-800 text-white text-xs sm:text-sm font-semibold transition cursor-pointer self-start sm:self-auto">
           &larr; Back to Dashboard
         </button>
       </div>
+
+      <!-- Subtle Editorial Banner (Pexels) -->
+      <section class="relative rounded-3xl overflow-hidden border border-stone-200 bg-[#1c1b18] text-white h-28 sm:h-32 flex items-center px-6 sm:px-8">
+        <img
+          src="https://images.pexels.com/photos/5942707/pexels-photo-5942707.jpeg?auto=compress&cs=tinysrgb&w=1200"
+          alt="Multi-country banking workspace"
+          onerror="this.style.display='none'"
+          class="absolute inset-0 w-full h-full object-cover opacity-35"
+        />
+        <div class="relative z-10 flex items-center justify-between w-full gap-4">
+          <div>
+            <p class="text-[11px] font-semibold uppercase tracking-wider text-emerald-300">Multi-Country Directory</p>
+            <p class="text-sm sm:text-base font-bold mt-0.5">Configure regional prime spreads, credit limits, and billing rules per account.</p>
+          </div>
+          <span class="hidden sm:inline-block text-[10px] text-stone-300 shrink-0">Photo via Pexels</span>
+        </div>
+      </section>
 
       <!-- Two-Column Layout: Add Bank Form + Active Bank Directory -->
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
