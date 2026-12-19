@@ -221,111 +221,95 @@
   <!-- Protected App Container -->
   <div id="app-shell" class="hidden">
 
-    <!-- Top Navigation Header -->
-    <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+    <!-- Top Navigation Header (Wealthsimple-style minimal bar) -->
+    <header class="bg-white/90 backdrop-blur-md border-b border-stone-200/80 sticky top-0 z-30">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div class="flex items-center gap-3">
-          <div class="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-sm shrink-0">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-            </svg>
+          <div class="w-9 h-9 rounded-full bg-[#1c1b18] text-white flex items-center justify-center shadow-xs shrink-0 font-bold text-sm tracking-tight">
+            D
           </div>
           <div>
-            <h1 class="text-lg sm:text-xl font-bold text-slate-900 tracking-tight">Multi-Bank Debt & Payment Tracker</h1>
-            <p class="text-xs sm:text-sm text-slate-500 flex flex-wrap items-center gap-1.5">
-              <span>Signed in as <span id="active-user-badge" class="font-semibold text-indigo-600">admin</span></span>
-              <span>&bull; Reference Date: <span id="ref-date-label" class="font-medium text-slate-700">Dec 5, 2026</span></span>
-              <span id="cloud-sync-badge" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[11px] font-semibold">Local Browser Storage</span>
+            <div class="flex items-center gap-2 flex-wrap">
+              <h1 class="text-base sm:text-lg font-bold text-[#1c1b18] tracking-tight">Debt Tracker</h1>
+              <span id="cloud-sync-badge" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-stone-100 text-stone-600 text-[11px] font-semibold">Local Browser Storage</span>
+            </div>
+            <p class="text-[11px] text-stone-500 flex flex-wrap items-center gap-1.5">
+              <span>Signed in as <span id="active-user-badge" class="font-semibold text-[#1c1b18]">admin</span></span>
+              <span>&bull; <span id="ref-date-label">Dec 5, 2026</span></span>
             </p>
           </div>
         </div>
 
-        <!-- Primary Navigation Tabs + Action Buttons -->
+        <!-- Clean Navigation & Tools Menu -->
         <div class="flex flex-wrap items-center gap-2">
           <div id="wp-workspace-bar" class="hidden inline-flex items-center gap-1.5 mr-1">
-            <select id="wp-workspace-select" onchange="switchWpWorkspace(this.value)" class="px-2.5 py-2 rounded-xl bg-white border border-slate-200 text-xs sm:text-sm font-semibold text-slate-700 focus:outline-none focus:border-indigo-500 cursor-pointer"></select>
-            <span id="wp-readonly-badge" class="hidden px-2 py-1 rounded-lg bg-amber-50 border border-amber-200 text-[11px] font-semibold text-amber-700">View Only</span>
-            <button type="button" id="wp-share-btn" onclick="openWpShareModal()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white hover:bg-indigo-50 text-indigo-700 border border-indigo-200 text-xs sm:text-sm font-semibold transition cursor-pointer" title="Share your workspace with another WordPress user">
+            <select id="wp-workspace-select" onchange="switchWpWorkspace(this.value)" class="px-3 py-1.5 rounded-full bg-[#f5f4f0] border border-stone-200 text-xs font-semibold text-[#1c1b18] focus:outline-none cursor-pointer"></select>
+            <span id="wp-readonly-badge" class="hidden px-2.5 py-1 rounded-full bg-amber-50 border border-amber-200 text-[11px] font-semibold text-amber-800">View Only</span>
+            <button type="button" id="wp-share-btn" onclick="openWpShareModal()" class="px-3 py-1.5 rounded-full bg-white hover:bg-stone-50 text-[#1c1b18] border border-stone-200 text-xs font-semibold transition cursor-pointer">
               Share
             </button>
           </div>
-          <div class="inline-flex items-center rounded-xl bg-slate-100 p-1 border border-slate-200/80 mr-1">
-            <button type="button" id="nav-tab-dashboard" onclick="switchPage('dashboard')" class="px-3 py-1.5 rounded-lg bg-white text-slate-900 shadow-2xs text-xs sm:text-sm font-semibold transition cursor-pointer">
-              Dashboard
+
+          <div class="inline-flex items-center rounded-full bg-[#f5f4f0] p-1 border border-stone-200/80">
+            <button type="button" id="nav-tab-dashboard" onclick="switchPage('dashboard')" class="px-3.5 py-1.5 rounded-full bg-white text-[#1c1b18] shadow-2xs text-xs font-semibold transition cursor-pointer">
+              Overview
             </button>
-            <button type="button" id="nav-tab-banks" onclick="switchPage('banks')" class="px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 text-xs sm:text-sm font-semibold transition cursor-pointer inline-flex items-center gap-1.5">
-              <svg class="w-4 h-4 text-indigo-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M8 14v3m4-3v3m4-3v3M3 21h18M3 10h18M3 7l9-4 9 4M4 10h16v11H4V10z" />
-              </svg>
-              My Banks (<span id="nav-bank-count">6</span>)
+            <button type="button" id="nav-tab-banks" onclick="switchPage('banks')" class="px-3.5 py-1.5 rounded-full text-stone-600 hover:text-[#1c1b18] text-xs font-semibold transition cursor-pointer inline-flex items-center gap-1.5">
+              Accounts (<span id="nav-bank-count">0</span>)
             </button>
           </div>
-          <button onclick="openAddModal()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition cursor-pointer">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
-            </svg>
-            Quick Add
+
+          <button onclick="openAddModal()" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#1c1b18] hover:bg-stone-800 text-white text-xs font-semibold shadow-xs transition cursor-pointer">
+            + Add Account
           </button>
-          <button onclick="exportCSV()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 text-xs sm:text-sm font-medium transition cursor-pointer">
-            <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
-            </svg>
-            CSV
-          </button>
-          <button onclick="exportJSON()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 text-xs sm:text-sm font-medium transition cursor-pointer" title="Download full JSON backup">
-            Export JSON
-          </button>
-          <label class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 text-xs sm:text-sm font-medium transition cursor-pointer" title="Restore from JSON backup">
-            <span>Import JSON</span>
-            <input type="file" accept=".json,application/json" onchange="importJSON(event)" class="hidden" />
-          </label>
-          <button onclick="openVersionHistoryModal()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white hover:bg-indigo-50 text-slate-700 hover:text-indigo-700 border border-slate-200 text-xs sm:text-sm font-medium transition cursor-pointer" title="View & restore database version history">
-            <svg class="w-4 h-4 text-indigo-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-            </svg>
-            Versions
-          </button>
-          <button id="btn-cf-ai" onclick="openCfAiModal()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white hover:bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs sm:text-sm font-semibold transition cursor-pointer" title="Connect any AI Agent via secure Bearer token">
-            AI Agent
-          </button>
-          <button id="btn-security" onclick="openSettingsModal()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 text-xs sm:text-sm font-medium transition cursor-pointer" title="Change Username or Password">
-            <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
-              <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-            </svg>
-            Security
-          </button>
-          <button onclick="openResetModal()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white hover:bg-rose-50 text-slate-600 hover:text-rose-600 border border-slate-200 text-xs sm:text-sm font-medium transition cursor-pointer" title="Reset all accounts and payment logs to zero">
-            Reset
-          </button>
-          <button id="btn-lock" onclick="lockDashboard()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-semibold transition cursor-pointer" title="Lock Dashboard">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
-            </svg>
+
+          <div class="relative">
+            <button type="button" id="ws-tools-btn" onclick="toggleToolsMenu(event)" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white hover:bg-stone-50 text-[#1c1b18] border border-stone-200 text-xs font-semibold transition cursor-pointer">
+              <span>Tools</span>
+              <svg class="w-3.5 h-3.5 text-stone-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+              </svg>
+            </button>
+            <div id="ws-tools-menu" class="hidden absolute right-0 mt-2 w-52 bg-white rounded-2xl border border-stone-200 shadow-xl py-1.5 z-50 text-xs">
+              <button type="button" onclick="closeToolsMenu(); openVersionHistoryModal();" class="w-full text-left px-4 py-2 hover:bg-[#f7f6f2] text-stone-800 font-medium cursor-pointer">Version History</button>
+              <button type="button" id="btn-cf-ai" onclick="closeToolsMenu(); openCfAiModal();" class="w-full text-left px-4 py-2 hover:bg-[#f7f6f2] text-emerald-800 font-semibold cursor-pointer">AI Agent Connect</button>
+              <button type="button" id="btn-security" onclick="closeToolsMenu(); openSettingsModal();" class="w-full text-left px-4 py-2 hover:bg-[#f7f6f2] text-stone-800 font-medium cursor-pointer">Security &amp; Login</button>
+              <div class="my-1 border-t border-stone-100"></div>
+              <button type="button" onclick="closeToolsMenu(); exportCSV();" class="w-full text-left px-4 py-2 hover:bg-[#f7f6f2] text-stone-700 cursor-pointer">Export CSV</button>
+              <button type="button" onclick="closeToolsMenu(); exportJSON();" class="w-full text-left px-4 py-2 hover:bg-[#f7f6f2] text-stone-700 cursor-pointer">Export JSON Backup</button>
+              <label class="block w-full text-left px-4 py-2 hover:bg-[#f7f6f2] text-stone-700 cursor-pointer">
+                <span>Import JSON Backup</span>
+                <input type="file" accept=".json,application/json" onchange="closeToolsMenu(); importJSON(event)" class="hidden" />
+              </label>
+              <div class="my-1 border-t border-stone-100"></div>
+              <button type="button" onclick="closeToolsMenu(); openResetModal();" class="w-full text-left px-4 py-2 hover:bg-rose-50 text-rose-700 font-medium cursor-pointer">Reset All to Zero</button>
+            </div>
+          </div>
+
+          <button id="btn-lock" onclick="lockDashboard()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white hover:bg-stone-100 text-stone-700 border border-stone-200 text-xs font-semibold transition cursor-pointer" title="Lock Dashboard">
             Lock
           </button>
         </div>
       </div>
 
-      <!-- Multi-Country & Prime Rate Controller Bar -->
-      <div class="bg-slate-50 border-t border-slate-200/80">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2 text-xs">
-          <div class="flex flex-wrap items-center gap-2.5">
-            <span class="px-2 py-0.5 rounded-md bg-indigo-100 text-indigo-800 font-bold uppercase tracking-wider text-[10px]">Multi-Country &amp; Rate Sync</span>
+      <!-- Subtle Currency & Prime Rate Bar -->
+      <div class="bg-[#f5f4f0] border-t border-stone-200/70">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2 text-xs">
+          <div class="flex flex-wrap items-center gap-3">
             <div class="inline-flex items-center gap-1.5">
-              <label for="display-currency-select" class="text-slate-600 font-medium">View Totals In:</label>
-              <select id="display-currency-select" onchange="setDisplayCurrency(this.value)" class="px-2 py-1 rounded-lg border border-slate-300 bg-white font-bold text-slate-900 cursor-pointer">
-                <option value="CAD">🇨🇦 CAD ($)</option>
-                <option value="USD">🇺🇸 USD ($)</option>
-                <option value="INR">🇮🇳 INR (₹)</option>
-                <option value="GBP">🇬🇧 GBP (£)</option>
-                <option value="EUR">🇪🇺 EUR (€)</option>
+              <label for="display-currency-select" class="text-stone-500 font-medium">Currency:</label>
+              <select id="display-currency-select" onchange="setDisplayCurrency(this.value)" class="px-2.5 py-1 rounded-full border border-stone-300 bg-white font-semibold text-[#1c1b18] cursor-pointer">
+                <option value="CAD">CAD ($)</option>
+                <option value="USD">USD ($)</option>
+                <option value="INR">INR (₹)</option>
+                <option value="GBP">GBP (£)</option>
+                <option value="EUR">EUR (€)</option>
               </select>
             </div>
-            <span class="text-slate-300 hidden sm:inline">|</span>
-            <span class="text-slate-600">Benchmark Prime Rate:</span>
-            <div class="inline-flex items-center rounded-lg border border-slate-300 bg-white overflow-hidden shadow-2xs">
-              <button type="button" onclick="adjustPrimeRate(-0.25)" class="px-2 py-1 hover:bg-slate-100 text-slate-700 font-bold border-r border-slate-200 cursor-pointer" title="Decrease Prime by 0.25%">-0.25%</button>
+            <span class="text-stone-300 hidden sm:inline">|</span>
+            <span class="text-stone-500 font-medium">Prime Rate:</span>
+            <div class="inline-flex items-center rounded-full border border-stone-300 bg-white overflow-hidden">
+              <button type="button" onclick="adjustPrimeRate(-0.25)" class="px-2.5 py-1 hover:bg-stone-100 text-stone-700 font-semibold border-r border-stone-200 cursor-pointer" title="Decrease Prime by 0.25%">-0.25%</button>
               <div class="relative flex items-center">
                 <input
                   id="prime-rate-input"
@@ -335,108 +319,73 @@
                   max="25"
                   value="4.70"
                   onchange="setPrimeRate(this.value)"
-                  class="w-16 text-center py-1 font-extrabold text-slate-900 tabular-nums focus:outline-none"
+                  class="w-14 text-center py-1 font-bold text-[#1c1b18] tabular-nums focus:outline-none"
                 />
-                <span class="pr-2 font-bold text-slate-500">%</span>
+                <span class="pr-2 font-semibold text-stone-500">%</span>
               </div>
-              <button type="button" onclick="adjustPrimeRate(0.25)" class="px-2 py-1 hover:bg-slate-100 text-slate-700 font-bold border-l border-slate-200 cursor-pointer" title="Increase Prime by 0.25%">+0.25%</button>
+              <button type="button" onclick="adjustPrimeRate(0.25)" class="px-2.5 py-1 hover:bg-stone-100 text-stone-700 font-semibold border-l border-stone-200 cursor-pointer" title="Increase Prime by 0.25%">+0.25%</button>
             </div>
           </div>
-          <p id="prime-sync-summary" class="text-slate-500">
-            Variable LOCs automatically calculate as <strong>Prime + Personal Spread</strong> across your active country profiles.
+          <p id="prime-sync-summary" class="text-stone-500">
+            Variable LOCs calculate as <strong>Prime + Personal Spread</strong>.
           </p>
         </div>
       </div>
     </header>
 
     <!-- PAGE 1: Main Dashboard View -->
-    <main id="page-dashboard" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6 sm:space-y-8">
+    <main id="page-dashboard" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
 
-      <!-- Wealthsimple-Inspired Calm Editorial Banner -->
+      <!-- Wealthsimple Signature Portfolio / Debt Balance Hero -->
       <section class="bg-white rounded-3xl border border-stone-200/90 overflow-hidden shadow-xs grid grid-cols-1 lg:grid-cols-3">
-        <div class="lg:col-span-2 p-6 sm:p-8 flex flex-col justify-between gap-4">
-          <div class="space-y-2">
-            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200/80 text-[11px] font-semibold">
-              <span class="w-1.5 h-1.5 rounded-full bg-emerald-600 animate-pulse"></span>
-              Personal Debt Command Center
-            </span>
-            <h2 class="text-2xl sm:text-3xl font-bold text-[#1c1b18] tracking-tight">Stay ahead of every statement cycle.</h2>
-            <p class="text-xs sm:text-sm text-stone-500 max-w-xl leading-relaxed">
-              Log payments, add new card charges or LOC draws anytime, compare Avalanche vs. Snowball payoff dates, and keep your data private in your own database.
-            </p>
+        <div class="lg:col-span-2 p-6 sm:p-8 flex flex-col justify-between gap-6">
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-semibold uppercase tracking-wider text-stone-500">Total Remaining Debt</span>
+              <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200/80 text-[11px] font-semibold">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-600 animate-pulse"></span>
+                Live Sync
+              </span>
+            </div>
+            <p id="kpi-total-debt" class="text-4xl sm:text-5xl font-bold text-[#1c1b18] tracking-tight tabular-nums">$0.00</p>
+            <p id="kpi-account-count" class="text-xs sm:text-sm text-stone-500">Across 0 active accounts</p>
           </div>
-          <div class="flex flex-wrap items-center gap-2.5">
-            <button type="button" onclick="openAddModal()" class="px-4 py-2 rounded-full bg-[#1c1b18] hover:bg-stone-800 text-white text-xs font-semibold transition cursor-pointer">
-              + Add Account
-            </button>
-            <button type="button" onclick="document.getElementById('sim-budget-input')?.focus()" class="px-4 py-2 rounded-full bg-[#f5f3ee] hover:bg-stone-200/70 text-[#1c1b18] border border-stone-200 text-xs font-semibold transition cursor-pointer">
-              Simulate Debt-Free Date
-            </button>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-5 border-t border-stone-100">
+            <div>
+              <span class="text-[11px] font-semibold uppercase tracking-wider text-stone-400 block">Monthly Interest</span>
+              <p id="kpi-monthly-interest" class="text-xl font-bold text-[#1c1b18] mt-1 tabular-nums">$0.00</p>
+              <p id="kpi-blended-apr" class="text-[11px] text-stone-500 mt-0.5">0.00% blended APR</p>
+            </div>
+            <div>
+              <span class="text-[11px] font-semibold uppercase tracking-wider text-stone-400 block">Unpaid Minimums</span>
+              <p id="kpi-unpaid-mins" class="text-xl font-bold text-[#c2412d] mt-1 tabular-nums">$0.00</p>
+              <p id="kpi-unpaid-sub" class="text-[11px] text-stone-500 mt-0.5">0 accounts pending</p>
+            </div>
+            <div>
+              <span class="text-[11px] font-semibold uppercase tracking-wider text-stone-400 block">Next Due Date</span>
+              <p id="kpi-next-due-date" class="text-xl font-bold text-[#1c1b18] mt-1">—</p>
+              <p id="kpi-next-due-account" class="text-[11px] text-stone-500 mt-0.5 truncate">No upcoming due dates</p>
+            </div>
           </div>
         </div>
-        <div class="hidden lg:block relative min-h-[190px] bg-stone-100 overflow-hidden">
+
+        <div class="hidden lg:block relative min-h-[240px] bg-stone-900 overflow-hidden">
           <img
             src="https://images.pexels.com/photos/6337/light-coffee-pen-working.jpg?auto=compress&cs=tinysrgb&w=1200"
             alt="Minimalist desk and coffee"
             onerror="this.parentElement.style.display='none'"
-            class="absolute inset-0 w-full h-full object-cover transition-transform duration-700 hover:scale-105"
+            class="absolute inset-0 w-full h-full object-cover opacity-85 transition-transform duration-700 hover:scale-105"
           />
-          <div class="absolute bottom-2 right-3 px-2 py-0.5 rounded-full bg-black/45 text-[10px] text-white/90 backdrop-blur-xs">Photo via Pexels</div>
-        </div>
-      </section>
-
-      <!-- KPI Summary Cards -->
-      <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs">
-          <div class="flex items-center justify-between">
-            <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Total Remaining Debt</span>
-            <span class="p-1.5 rounded-lg bg-indigo-50 text-indigo-600">
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" />
-              </svg>
-            </span>
+          <div class="absolute inset-0 bg-gradient-to-t from-[#1c1b18]/85 via-[#1c1b18]/20 to-transparent flex flex-col justify-end p-6 text-white">
+            <p class="text-sm font-semibold leading-snug">Stay ahead of every cycle with Avalanche precision.</p>
+            <div class="flex items-center justify-between mt-3">
+              <button type="button" onclick="document.getElementById('sim-budget-input')?.focus()" class="px-3.5 py-1.5 rounded-full bg-white text-[#1c1b18] hover:bg-stone-100 text-xs font-semibold transition cursor-pointer">
+                Simulate Payoff &rarr;
+              </button>
+              <span class="text-[10px] text-stone-300">Photo via Pexels</span>
+            </div>
           </div>
-          <p id="kpi-total-debt" class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-2 tabular-nums">$47,883.66</p>
-          <p id="kpi-account-count" class="text-xs text-slate-500 mt-1">Across 6 active Canadian accounts</p>
-        </div>
-
-        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs">
-          <div class="flex items-center justify-between">
-            <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Monthly Interest Cost</span>
-            <span class="p-1.5 rounded-lg bg-amber-50 text-amber-600">
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
-              </svg>
-            </span>
-          </div>
-          <p id="kpi-monthly-interest" class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-2 tabular-nums">$539.00</p>
-          <p id="kpi-blended-apr" class="text-xs text-slate-500 mt-1">13.51% weighted blended APR</p>
-        </div>
-
-        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs">
-          <div class="flex items-center justify-between">
-            <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Unpaid Minimums Due</span>
-            <span class="p-1.5 rounded-lg bg-rose-50 text-rose-600">
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-              </svg>
-            </span>
-          </div>
-          <p id="kpi-unpaid-mins" class="text-2xl sm:text-3xl font-extrabold text-rose-600 mt-2 tabular-nums">$510.10</p>
-          <p id="kpi-unpaid-sub" class="text-xs text-slate-500 mt-1">5 accounts pending this cycle</p>
-        </div>
-
-        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs">
-          <div class="flex items-center justify-between">
-            <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Next Upcoming Due Date</span>
-            <span class="p-1.5 rounded-lg bg-emerald-50 text-emerald-600">
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-              </svg>
-            </span>
-          </div>
-          <p id="kpi-next-due-date" class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-2">Dec 20, 2026</p>
-          <p id="kpi-next-due-account" class="text-xs text-slate-500 mt-1 truncate">Scotia Visa Credit Card ($20.00 min)</p>
         </div>
       </section>
 
@@ -513,8 +462,8 @@
       </section>
 
       <!-- Smart Avalanche Payment Allocator -->
-      <section class="bg-white rounded-2xl border border-indigo-200/80 shadow-xs overflow-hidden">
-        <div class="bg-gradient-to-r from-indigo-600 to-indigo-700 px-5 py-4 sm:px-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 text-white">
+      <section class="bg-white rounded-3xl border border-stone-200/90 shadow-xs overflow-hidden">
+        <div class="bg-[#1c1b18] px-6 py-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 text-white">
           <div>
             <div class="flex items-center gap-2">
               <span class="px-2 py-0.5 rounded-full bg-white/20 text-[11px] font-bold uppercase tracking-wider">Smart Allocator</span>
@@ -4493,6 +4442,21 @@
 
       totalBadge.textContent = `${formatCurrency(unpaidTotal)} unpaid`;
     }
+
+    function toggleToolsMenu(e) {
+      e.stopPropagation();
+      const menu = document.getElementById('ws-tools-menu');
+      if (menu) menu.classList.toggle('hidden');
+    }
+
+    function closeToolsMenu() {
+      const menu = document.getElementById('ws-tools-menu');
+      if (menu) menu.classList.add('hidden');
+    }
+
+    document.addEventListener('click', function () {
+      closeToolsMenu();
+    });
 
     function refreshAll() {
       updatePrimeSummaryBanner();
